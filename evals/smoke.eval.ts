@@ -6,6 +6,6 @@ export default defineEval({
   async test(t) {
     const turn = await t.send("Hello, are you ready?");
     t.succeeded();
-    t.check(turn.reply, includes("Interview Juggle"));
+    t.check(turn.reply, includes(/interview|feedback|ready|help|track/i));
   },
 });

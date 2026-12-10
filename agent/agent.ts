@@ -9,6 +9,7 @@ const contextWindow = resolveModelContextWindowTokens();
 
 export default defineAgent({
   model: resolveAgentModel("coordinator"),
+  defaultTools: false,
   reasoning: resolveReasoningEffort(),
   ...(contextWindow !== undefined ? { modelContextWindowTokens: contextWindow } : {}),
 });

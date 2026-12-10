@@ -1,3 +1,5 @@
 import { defineEvalConfig } from "eve/evals";
 
-export default defineEvalConfig({});
+export default defineEvalConfig({
+  maxConcurrency: 1,
+});

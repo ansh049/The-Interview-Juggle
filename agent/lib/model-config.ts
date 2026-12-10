@@ -3,16 +3,26 @@ import "dotenv/config";
 import type { AgentStaticModelDefinition } from "eve";
 import { mockModel } from "eve/evals";
 
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
+const RETIRED_GROQ_MODELS = new Set(["llama-3.1-8b-instant", "groq/llama-3.1-8b-instant"]);
+
 function resolveGroqKey(): string {
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) return groqKey;
 
-  // Also accept a Groq gsk_... key if placed in AI_GATEWAY_API_KEY
   const gatewayKey = process.env.AI_GATEWAY_API_KEY?.trim();
   if (gatewayKey && gatewayKey.startsWith("gsk_")) {
     return gatewayKey;
   }
   return "";
+}
+
+export function resolveGroqModelId(): string {
+  const raw = process.env.EVE_MODEL?.trim();
+  if (!raw || RETIRED_GROQ_MODELS.has(raw)) {
+    return DEFAULT_GROQ_MODEL;
+  }
+  return raw.replace(/^groq\//, "");
 }
 
 export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition {
@@ -27,10 +37,7 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
     });
   }
 
-  const groqModelId = (process.env.EVE_MODEL?.trim() || "llama-3.1-8b-instant").replace(
-    /^groq\//,
-    "",
-  );
+  const groqModelId = resolveGroqModelId();
 
   const groq = createOpenAICompatible({
     name: "groq",
@@ -46,7 +53,32 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
       }
       const headers = new Headers(init?.headers);
       headers.set("Authorization", `Bearer ${key}`);
-      return fetch(url, { ...init, headers });
+
+      let body = init?.body;
+      if (typeof body === "string") {
+        try {
+          const parsed = JSON.parse(body) as {
+            max_tokens?: number;
+            messages?: Array<Record<string, unknown>>;
+          };
+          if (typeof parsed.max_tokens === "number" && parsed.max_tokens > 8192) {
+            parsed.max_tokens = 8192;
+          }
+          if (Array.isArray(parsed.messages)) {
+            for (const msg of parsed.messages) {
+              if (msg && typeof msg === "object") {
+                delete msg.reasoning_content;
+                delete msg.reasoning;
+              }
+            }
+          }
+          body = JSON.stringify(parsed);
+        } catch {
+          // leave non-JSON body unchanged
+        }
+      }
+
+      return fetch(url, { ...init, headers, body });
     },
   });
 

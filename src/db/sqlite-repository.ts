@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -24,7 +24,14 @@ import { assertApprovalExecutable, deriveInterviewStatus } from "../domain/trans
 import type { Repository, SeedPayload } from "./repository.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const MIGRATION_PATH = resolve(__dirname, "migrations", "001_init.sql");
+
+function resolveMigrationPath(): string {
+  const candidates = [
+    resolve(__dirname, "migrations", "001_init.sql"),
+    resolve(process.cwd(), "src", "db", "migrations", "001_init.sql"),
+  ];
+  return candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!;
+}
 
 function parseJson<T>(raw: string): T {
   return JSON.parse(raw) as T;
@@ -54,7 +61,7 @@ export class SqliteRepository implements Repository {
     db.exec("PRAGMA journal_mode = WAL;");
     db.exec("PRAGMA foreign_keys = ON;");
     db.exec("PRAGMA busy_timeout = 5000;");
-    const sql = readFileSync(MIGRATION_PATH, "utf8");
+    const sql = readFileSync(resolveMigrationPath(), "utf8");
     db.exec(sql);
     this.db = db;
   }
