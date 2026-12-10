@@ -4,3 +4,6 @@ onlyBuiltDependencies:
 ignoredOptionalDependencies:
   - "@mongodb-js/zstd"
   - "node-liblzma"
+
+allowBuilds:
+  esbuild: true

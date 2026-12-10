@@ -8,11 +8,13 @@
     "#evals/*": "./evals/*"
   },
   "scripts": {
-    "build": "eve build",
+    "build": "eve build && vite build",
+    "build:ui": "vite build",
     "dev": "eve dev",
+    "ui": "vite",
     "start": "eve start",
     "eval": "eve eval",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
     "reset": "tsx scripts/reset.ts",
@@ -43,16 +45,24 @@
     "ai": "^7.1.3",
     "dotenv": "^18.0.10",
     "eve": "1.10.0",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.89.0",
     "mongodb": "^7.10.0",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "just-bash": "^3.6.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2"
   }
 }
