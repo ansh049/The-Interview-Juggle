@@ -2,9 +2,12 @@ import { motion } from "framer-motion";
 import {
   ClipboardCheck,
   FileText,
+  Info,
   Lock,
   Send,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { uiApi } from "../api";
@@ -68,11 +71,19 @@ export function FeedbackDebriefStudio({
   );
 
   const [panelistId, setPanelistId] = useState<string>("");
-  const [rawText, setRawText] = useState("Strong system architecture decomposition with clear trade-off analysis.");
+  const [rawText, setRawText] = useState(
+    "Strong system architecture decomposition with clear trade-off analysis.",
+  );
   const [recommendation, setRecommendation] = useState<Recommendation>("yes");
-  const [strengthsText, setStrengthsText] = useState("Clear back-of-the-envelope capacity estimates; proactive edge-case handling");
-  const [concernsText, setConcernsText] = useState("Limited hands-on experience with multi-region active-active failover");
-  const [scores, setScores] = useState<Record<string, { score: 1 | 2 | 3 | 4; evidence: string }>>({});
+  const [strengthsText, setStrengthsText] = useState(
+    "Clear back-of-the-envelope capacity estimates; proactive edge-case handling",
+  );
+  const [concernsText, setConcernsText] = useState(
+    "Limited hands-on experience with multi-region active-active failover",
+  );
+  const [scores, setScores] = useState<Record<string, { score: 1 | 2 | 3 | 4; evidence: string }>>(
+    {},
+  );
   const [confirmSubmit, setConfirmSubmit] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [validationQuestions, setValidationQuestions] = useState<string[]>([]);
@@ -167,7 +178,7 @@ export function FeedbackDebriefStudio({
         className="glass-panel"
         style={{
           borderRadius: "1rem",
-          padding: "0.95rem 1.15rem",
+          padding: "1rem 1.15rem",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -178,18 +189,18 @@ export function FeedbackDebriefStudio({
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
           <ClipboardCheck size={19} color="#10b981" />
           <div>
-            <h2 className="font-display" style={{ margin: 0, fontSize: "1.02rem", fontWeight: 700 }}>
+            <h2 className="font-display" style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
               Feedback Rubric & Source-Cited Debrief Studio
             </h2>
-            <p style={{ margin: "0.14rem 0 0", fontSize: "0.76rem", color: "var(--text-secondary)" }}>
-              Enforces early-feedback blinders, anti-vague coaching validation, and neutral debrief synthesis
+            <p style={{ margin: "0.14rem 0 0", fontSize: "0.77rem", color: "var(--text-secondary)" }}>
+              Prevents groupthink with blinded peer feedback, coaches vague notes, and cites exact panelist quotes
             </p>
           </div>
         </div>
 
         <select
           className="select"
-          style={{ width: "auto", minWidth: "290px" }}
+          style={{ width: "auto", minWidth: "300px" }}
           value={selectedInterview?.id ?? ""}
           onChange={(e) => setSelectedIvId(e.target.value)}
         >
@@ -197,7 +208,7 @@ export function FeedbackDebriefStudio({
             const cand = candidatesMap.get(iv.candidateId)?.name ?? iv.candidateId;
             return (
               <option key={iv.id} value={iv.id}>
-                {iv.id} · {cand} ({iv.status})
+                {cand} · {iv.round} ({iv.id}, {iv.status})
               </option>
             );
           })}
@@ -208,9 +219,14 @@ export function FeedbackDebriefStudio({
         {/* Left: Submitted Feedback + Interactive Submission */}
         <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
           <div className="glass-panel" style={{ borderRadius: "1rem", padding: "1.05rem" }}>
-            <h3 className="font-display" style={{ margin: "0 0 0.75rem", fontSize: "0.95rem" }}>
-              Panelist Feedback Status ({ivFeedbacks.length})
+            <h3 className="font-display" style={{ margin: "0 0 0.35rem", fontSize: "0.96rem" }}>
+              Panelist Feedback Cards ({ivFeedbacks.length})
             </h3>
+            <p style={{ margin: "0 0 0.75rem", fontSize: "0.75rem", color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <Info size={13} color="#22d3ee" />
+              Switch persona in the header to test how panelists see peer scores masked until they submit & confirm their own.
+            </p>
+
             {ivFeedbacks.length === 0 ? (
               <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
                 No feedback entries recorded yet for {selectedInterview?.id}.
@@ -224,16 +240,16 @@ export function FeedbackDebriefStudio({
                       key={fb.id}
                       layout
                       className="glass-card"
-                      style={{ borderRadius: "0.8rem", padding: "0.8rem" }}
+                      style={{ borderRadius: "0.8rem", padding: "0.85rem" }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                        <span style={{ fontWeight: 600, fontSize: "0.85rem" }}>
+                        <span style={{ fontWeight: 700, fontSize: "0.86rem" }}>
                           {p?.name ?? fb.panelistId}
                         </span>
                         <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
                           {fb.redacted && (
                             <span className="badge badge-muted">
-                              <Lock size={11} /> Blinded
+                              <Lock size={11} /> Peer Blinded
                             </span>
                           )}
                           <span
@@ -245,30 +261,36 @@ export function FeedbackDebriefStudio({
                                   : "badge-high"
                             }`}
                           >
-                            {fb.status}
+                            {fb.status.replace(/_/g, " ")}
                           </span>
                           {fb.recommendation && (
-                            <span className="badge badge-indigo">{fb.recommendation}</span>
+                            <span className="badge badge-indigo">
+                              {fb.recommendation.replace(/_/g, " ")}
+                            </span>
                           )}
                         </div>
                       </div>
                       <p
                         style={{
                           margin: "0.45rem 0 0",
-                          fontSize: "0.8rem",
+                          fontSize: "0.81rem",
                           color: fb.redacted ? "var(--text-muted)" : "var(--text-secondary)",
                           fontStyle: fb.redacted ? "italic" : "normal",
+                          lineHeight: 1.45,
                         }}
                       >
                         {fb.rawText}
                       </p>
                       {!fb.redacted && fb.ratings.length > 0 && (
                         <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.55rem" }}>
-                          {fb.ratings.map((r) => (
-                            <span key={r.competencyId} className="badge badge-info font-mono">
-                              {r.competencyId}: {r.score}/4
-                            </span>
-                          ))}
+                          {fb.ratings.map((r) => {
+                            const compName = role?.competencies.find((c) => c.id === r.competencyId)?.name ?? r.competencyId;
+                            return (
+                              <span key={r.competencyId} className="badge badge-info">
+                                {compName}: <strong>{r.score}/4</strong>
+                              </span>
+                            );
+                          })}
                         </div>
                       )}
                       {fb.status === "needs_detail" && selectedInterview && (
@@ -282,7 +304,7 @@ export function FeedbackDebriefStudio({
                               )
                             }
                           >
-                            <Sparkles size={13} /> Coach with AI
+                            <Sparkles size={13} /> Coach Vague Notes with Eve AI
                           </button>
                         </div>
                       )}
@@ -298,9 +320,9 @@ export function FeedbackDebriefStudio({
             className="glass-panel"
             style={{ borderRadius: "1rem", padding: "1.05rem", display: "flex", flexDirection: "column", gap: "0.75rem" }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
               <h3 className="font-display" style={{ margin: 0, fontSize: "0.95rem" }}>
-                Submit / Update Structured Feedback
+                Submit / Update Rubric Feedback
               </h3>
               <button
                 type="button"
@@ -310,7 +332,7 @@ export function FeedbackDebriefStudio({
                   setConfirmSubmit(false);
                 }}
               >
-                Test Vague Input
+                Try Vague Example ("Seemed good, 7/10")
               </button>
             </div>
 
@@ -322,7 +344,7 @@ export function FeedbackDebriefStudio({
                 <select className="select" value={panelistId} onChange={(e) => setPanelistId(e.target.value)}>
                   {ivAssignments.map((a) => (
                     <option key={a.personId} value={a.personId}>
-                      {peopleMap.get(a.personId)?.name ?? a.personId} ({a.personId})
+                      {peopleMap.get(a.personId)?.name ?? a.personId}
                     </option>
                   ))}
                 </select>
@@ -336,17 +358,17 @@ export function FeedbackDebriefStudio({
                   value={recommendation}
                   onChange={(e) => setRecommendation(e.target.value as Recommendation)}
                 >
-                  <option value="strong_yes">strong_yes</option>
-                  <option value="yes">yes</option>
-                  <option value="no">no</option>
-                  <option value="strong_no">strong_no</option>
+                  <option value="strong_yes">Strong Yes</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                  <option value="strong_no">Strong No</option>
                 </select>
               </div>
             </div>
 
             <div>
               <label style={{ fontSize: "0.74rem", color: "var(--text-secondary)", display: "block", marginBottom: "0.25rem" }}>
-                Summary Notes
+                Overall Observation
               </label>
               <textarea
                 className="textarea"
@@ -365,10 +387,13 @@ export function FeedbackDebriefStudio({
                     style={{ borderRadius: "0.7rem", padding: "0.6rem 0.75rem" }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
-                      <span style={{ fontSize: "0.8rem", fontWeight: 600 }}>{c.name}</span>
+                      <div>
+                        <span style={{ fontSize: "0.81rem", fontWeight: 600 }}>{c.name}</span>
+                        <div style={{ fontSize: "0.71rem", color: "var(--text-muted)" }}>{c.description}</div>
+                      </div>
                       <select
                         className="select"
-                        style={{ width: "86px", padding: "0.3rem 0.45rem" }}
+                        style={{ width: "90px", padding: "0.3rem 0.45rem" }}
                         value={scores[c.id]?.score ?? 3}
                         onChange={(e) =>
                           setScores((prev) => ({
@@ -388,7 +413,7 @@ export function FeedbackDebriefStudio({
                     </div>
                     <input
                       className="input"
-                      style={{ marginTop: "0.4rem", fontSize: "0.77rem" }}
+                      style={{ marginTop: "0.45rem", fontSize: "0.77rem" }}
                       value={scores[c.id]?.evidence ?? ""}
                       onChange={(e) =>
                         setScores((prev) => ({
@@ -399,7 +424,7 @@ export function FeedbackDebriefStudio({
                           },
                         }))
                       }
-                      placeholder="Specific behavioral/technical evidence..."
+                      placeholder="Specific behavioral or technical evidence..."
                     />
                   </div>
                 ))}
@@ -409,13 +434,13 @@ export function FeedbackDebriefStudio({
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
               <div>
                 <label style={{ fontSize: "0.74rem", color: "var(--text-secondary)", display: "block", marginBottom: "0.25rem" }}>
-                  Strengths (`;` separated)
+                  Strengths (semicolon `;` separated)
                 </label>
                 <input className="input" value={strengthsText} onChange={(e) => setStrengthsText(e.target.value)} />
               </div>
               <div>
                 <label style={{ fontSize: "0.74rem", color: "var(--text-secondary)", display: "block", marginBottom: "0.25rem" }}>
-                  Concerns (`;` separated)
+                  Concerns (semicolon `;` separated)
                 </label>
                 <input className="input" value={concernsText} onChange={(e) => setConcernsText(e.target.value)} />
               </div>
@@ -428,7 +453,7 @@ export function FeedbackDebriefStudio({
                   checked={confirmSubmit}
                   onChange={(e) => setConfirmSubmit(e.target.checked)}
                 />
-                Confirm & unlock peer visibility
+                Confirm submission & unlock peer visibility
               </label>
               <button type="submit" className="btn btn-primary" disabled={submitting}>
                 <Send size={14} />
@@ -456,9 +481,14 @@ export function FeedbackDebriefStudio({
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.85rem" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
               <FileText size={18} color="#818cf8" />
-              <h3 className="font-display" style={{ margin: 0, fontSize: "0.98rem" }}>
-                Source-Cited Debrief Packet
-              </h3>
+              <div>
+                <h3 className="font-display" style={{ margin: 0, fontSize: "0.98rem" }}>
+                  Source-Cited Debrief Packet
+                </h3>
+                <div style={{ fontSize: "0.73rem", color: "var(--text-secondary)" }}>
+                  Neutral synthesis — never ranks or auto-hires candidates
+                </div>
+              </div>
             </div>
             <button
               type="button"
@@ -479,7 +509,8 @@ export function FeedbackDebriefStudio({
 
           {!debrief ? (
             <div className="glass-card" style={{ borderRadius: "0.85rem", padding: "1.35rem", color: "var(--text-secondary)", fontSize: "0.84rem", lineHeight: 1.55 }}>
-              Select a completed or feedback-populated interview (for example <strong>int-08</strong> or <strong>int-01</strong> after submitting panelist feedback) and click <strong>Build Debrief</strong> to generate a competency matrix with direct panelist citations and zero automated hiring rankings.
+              Select a completed interview (such as <strong>Karan Malhotra · Deep Technical (int-08)</strong>) and click{" "}
+              <strong>Build Debrief</strong> to visualize competency averages, direct panelist citations, strengths, and concerns side by side.
             </div>
           ) : (
             <motion.div
@@ -490,7 +521,7 @@ export function FeedbackDebriefStudio({
               <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
                   <div>
-                    <div className="font-display" style={{ fontWeight: 700, fontSize: "0.95rem" }}>
+                    <div className="font-display" style={{ fontWeight: 700, fontSize: "0.98rem" }}>
                       {debrief.candidateName} · {debrief.roleTitle}
                     </div>
                     <div className="font-mono" style={{ fontSize: "0.73rem", color: "var(--text-muted)" }}>
@@ -498,38 +529,78 @@ export function FeedbackDebriefStudio({
                     </div>
                   </div>
                   <span className="badge badge-ok">
-                    {debrief.completeness.submittedCount}/{debrief.completeness.expectedCount} submitted
+                    {debrief.completeness.submittedCount}/{debrief.completeness.expectedCount} panelists submitted
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.6rem" }}>
                   {Object.entries(debrief.recommendationDistribution).map(([rec, count]) => (
                     <span key={rec} className="badge badge-indigo">
-                      {rec}: {count}
+                      {rec.replace(/_/g, " ")}: {count}
                     </span>
                   ))}
                 </div>
               </div>
 
-              {debrief.competencyMatrix.map((row) => (
-                <div key={row.competencyId} className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ fontWeight: 700, fontSize: "0.84rem" }}>{row.competencyName}</span>
-                    <span className="badge badge-info font-mono">
-                      Avg: {row.averageScore !== null ? row.averageScore.toFixed(1) : "N/A"} / 4
-                    </span>
+              {debrief.competencyMatrix.map((row) => {
+                const pct = row.averageScore !== null ? (row.averageScore / 4) * 100 : 0;
+                return (
+                  <div key={row.competencyId} className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontWeight: 700, fontSize: "0.85rem" }}>{row.competencyName}</span>
+                      <span className="badge badge-info font-mono">
+                        Avg {row.averageScore !== null ? row.averageScore.toFixed(1) : "N/A"} / 4
+                      </span>
+                    </div>
+                    <div style={{ height: 6, borderRadius: 999, background: "rgba(148,163,184,0.16)", marginTop: "0.45rem", overflow: "hidden" }}>
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${pct}%` }}
+                        transition={{ duration: 0.55, ease: "easeOut" }}
+                        style={{
+                          height: "100%",
+                          borderRadius: 999,
+                          background: "linear-gradient(90deg, #22d3ee, #10b981)",
+                        }}
+                      />
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.6rem" }}>
+                      {row.entries.map((e) => (
+                        <div key={e.panelistId} style={{ fontSize: "0.78rem", color: "var(--text-secondary)", borderLeft: "2px solid rgba(34,211,238,0.4)", paddingLeft: "0.55rem" }}>
+                          <strong style={{ color: "var(--text-primary)" }}>{e.panelistName} ({e.score}/4):</strong> "{e.evidence}"
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.55rem" }}>
-                    {row.entries.map((e) => (
-                      <div key={e.panelistId} style={{ fontSize: "0.78rem", color: "var(--text-secondary)", borderLeft: "2px solid rgba(34,211,238,0.4)", paddingLeft: "0.55rem" }}>
-                        <strong style={{ color: "var(--text-primary)" }}>{e.panelistName} ({e.score}/4):</strong> "{e.evidence}"
+                );
+              })}
+
+              {(debrief.strengths.length > 0 || debrief.concerns.length > 0) && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
+                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(16,185,129,0.28)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#6ee7b7", marginBottom: "0.4rem" }}>
+                      <ThumbsUp size={13} /> Cited Strengths
+                    </div>
+                    {debrief.strengths.map((s, i) => (
+                      <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
+                        <strong>{s.panelistName}:</strong> {s.text}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(245,158,11,0.28)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#fcd34d", marginBottom: "0.4rem" }}>
+                      <ThumbsDown size={13} /> Cited Concerns
+                    </div>
+                    {debrief.concerns.map((c, i) => (
+                      <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
+                        <strong>{c.panelistName}:</strong> {c.text}
                       </div>
                     ))}
                   </div>
                 </div>
-              ))}
+              )}
 
               <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(129,140,248,0.35)" }}>
-                <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#c7d2fe" }}>Decision Boundary</div>
+                <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#c7d2fe" }}>Human Decision Boundary</div>
                 <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
                   {debrief.decisionNote}
                 </div>

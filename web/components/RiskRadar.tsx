@@ -6,14 +6,20 @@ import {
   CheckCircle2,
   Link2Off,
   MessageSquareWarning,
+  Search,
   ShieldAlert,
   Sparkles,
   UserCheck,
 } from "lucide-react";
-import type { Person, RiskItem } from "../types";
+import { useMemo, useState } from "react";
+import type { Candidate, Interview, Person, RiskItem, Role } from "../types";
+import { describeInterview, personName } from "../utils/humanize";
 
 interface RiskRadarProps {
   risks: RiskItem[];
+  interviewsMap: Map<string, Interview>;
+  candidatesMap: Map<string, Candidate>;
+  rolesMap: Map<string, Role>;
   peopleMap: Map<string, Person>;
   isCoordinator: boolean;
   busyKey: string | null;
@@ -27,12 +33,12 @@ const CATEGORY_META: Record<
   { label: string; icon: typeof AlertTriangle; tone: string }
 > = {
   declined_with_backup: {
-    label: "Declined · Backup Ready",
+    label: "Panelist Declined · Backup Ready",
     icon: UserCheck,
     tone: "badge-high",
   },
   declined_no_backup: {
-    label: "Declined · No Backup",
+    label: "Panelist Declined · Needs Reschedule",
     icon: ShieldAlert,
     tone: "badge-high",
   },
@@ -42,7 +48,7 @@ const CATEGORY_META: Record<
     tone: "badge-high",
   },
   missing_meeting_link: {
-    label: "Missing Meeting Link",
+    label: "Missing Video Link",
     icon: Link2Off,
     tone: "badge-medium",
   },
@@ -52,12 +58,12 @@ const CATEGORY_META: Record<
     tone: "badge-medium",
   },
   feedback_missing_overdue: {
-    label: "Overdue Feedback",
+    label: "Overdue Feedback (>24h)",
     icon: MessageSquareWarning,
     tone: "badge-high",
   },
   feedback_needs_detail: {
-    label: "Vague Feedback",
+    label: "Vague Feedback Needs Coaching",
     icon: Sparkles,
     tone: "badge-medium",
   },
@@ -65,6 +71,9 @@ const CATEGORY_META: Record<
 
 export function RiskRadar({
   risks,
+  interviewsMap,
+  candidatesMap,
+  rolesMap,
   peopleMap,
   isCoordinator,
   busyKey,
@@ -72,6 +81,25 @@ export function RiskRadar({
   onProposeSwap,
   onAskEve,
 }: RiskRadarProps) {
+  const [severityFilter, setSeverityFilter] = useState<"all" | "high" | "medium">("all");
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return risks.filter((r) => {
+      if (severityFilter !== "all" && r.severity !== severityFilter) return false;
+      if (!q) return true;
+      const ivText = r.interviewIds
+        .map((id) => {
+          const d = describeInterview(interviewsMap.get(id), candidatesMap, rolesMap);
+          return `${id} ${d.headline} ${d.subline}`;
+        })
+        .join(" ");
+      const pName = r.personId ? personName(peopleMap, r.personId) : "";
+      return `${r.summary} ${r.nextAction} ${pName} ${ivText}`.toLowerCase().includes(q);
+    });
+  }, [risks, severityFilter, query, interviewsMap, candidatesMap, rolesMap, peopleMap]);
+
   return (
     <div className="glass-panel" style={{ borderRadius: "1rem", padding: "1.15rem" }}>
       <div
@@ -80,7 +108,8 @@ export function RiskRadar({
           alignItems: "center",
           justifyContent: "space-between",
           gap: "0.75rem",
-          marginBottom: "0.95rem",
+          marginBottom: "0.85rem",
+          flexWrap: "wrap",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
@@ -89,11 +118,11 @@ export function RiskRadar({
             style={{ background: risks.length > 0 ? "#f43f5e" : "#10b981" }}
           />
           <div>
-            <h2 className="font-display" style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+            <h2 className="font-display" style={{ margin: 0, fontSize: "1.06rem", fontWeight: 700 }}>
               Live Conflict & Risk Radar
             </h2>
             <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Deterministic weekly invariant scan across RSVPs, overlaps, links & rubric SLA
+              Automatically spots scheduling breaks so you can review & approve fixes in 1 click
             </p>
           </div>
         </div>
@@ -102,14 +131,45 @@ export function RiskRadar({
         </span>
       </div>
 
+      {isCoordinator && risks.length > 0 && (
+        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.85rem", flexWrap: "wrap", alignItems: "center" }}>
+          <div style={{ position: "relative", flex: 1, minWidth: "180px" }}>
+            <Search
+              size={14}
+              color="#64748b"
+              style={{ position: "absolute", left: "0.7rem", top: "50%", transform: "translateY(-50%)" }}
+            />
+            <input
+              className="input"
+              style={{ paddingLeft: "2.1rem", paddingTop: "0.42rem", paddingBottom: "0.42rem" }}
+              placeholder="Filter by candidate, panelist, or ID..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          {(["all", "high", "medium"] as const).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              className={`btn ${severityFilter === lvl ? "btn-primary" : ""}`}
+              style={{ padding: "0.4rem 0.7rem", fontSize: "0.75rem", textTransform: "capitalize" }}
+              onClick={() => setSeverityFilter(lvl)}
+            >
+              {lvl}
+            </button>
+          ))}
+        </div>
+      )}
+
       {!isCoordinator ? (
         <div
           className="glass-card"
-          style={{ borderRadius: "0.8rem", padding: "1rem", color: "var(--text-secondary)", fontSize: "0.84rem" }}
+          style={{ borderRadius: "0.8rem", padding: "1rem", color: "var(--text-secondary)", fontSize: "0.84rem", lineHeight: 1.5 }}
         >
-          Switch persona to <strong>Ansh Verma (Coordinator)</strong> in the top bar to view organization-wide risk triage and propose mutations.
+          Global scheduling risk triage is reserved for Recruitment Coordinators. Switch persona to{" "}
+          <strong>Ansh Verma (Coordinator)</strong> above to review and fix weekly risks.
         </div>
-      ) : risks.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -125,21 +185,31 @@ export function RiskRadar({
         >
           <CheckCircle2 size={26} color="#10b981" />
           <div>
-            <div style={{ fontWeight: 600, fontSize: "0.92rem" }}>All interviews green this week</div>
+            <div style={{ fontWeight: 600, fontSize: "0.92rem" }}>
+              {risks.length === 0 ? "All interviews green this week" : "No risks match your filter"}
+            </div>
             <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.2rem" }}>
-              Zero panelist overlaps, missing links, or declined unstaffed interviews detected.
+              {risks.length === 0
+                ? "Zero panelist overlaps, missing links, or declined unstaffed interviews detected."
+                : "Clear your search or severity filter to view all active risks."}
             </div>
           </div>
         </motion.div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.7rem" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
           <AnimatePresence mode="popLayout">
-            {risks.map((risk, index) => {
+            {filtered.map((risk, index) => {
               const meta = CATEGORY_META[risk.category];
               const Icon = meta.icon;
               const primaryInterviewId = risk.interviewIds[0]!;
+              const primaryDesc = describeInterview(
+                interviewsMap.get(primaryInterviewId),
+                candidatesMap,
+                rolesMap,
+              );
               const backupId = risk.suggestedBackupIds?.[0];
-              const backupName = backupId ? (peopleMap.get(backupId)?.name ?? backupId) : null;
+              const backupName = backupId ? personName(peopleMap, backupId) : null;
+              const involvedName = risk.personId ? personName(peopleMap, risk.personId) : null;
               const isSwapping = busyKey === `swap:${risk.id}`;
 
               return (
@@ -152,9 +222,9 @@ export function RiskRadar({
                   transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.25) }}
                   className="glass-card"
                   style={{
-                    borderRadius: "0.85rem",
-                    padding: "0.9rem 1rem",
-                    borderLeft: `3px solid ${risk.severity === "high" ? "#f43f5e" : "#f59e0b"}`,
+                    borderRadius: "0.9rem",
+                    padding: "0.95rem 1.05rem",
+                    borderLeft: `4px solid ${risk.severity === "high" ? "#f43f5e" : "#f59e0b"}`,
                   }}
                 >
                   <div
@@ -183,25 +253,34 @@ export function RiskRadar({
                         </button>
                       ))}
                     </div>
-                    <span className="font-mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                      {risk.id}
-                    </span>
+                    {involvedName && (
+                      <span className="badge badge-muted">Affected: {involvedName}</span>
+                    )}
                   </div>
 
-                  <p style={{ margin: "0.55rem 0 0.35rem", fontSize: "0.85rem", lineHeight: 1.45 }}>
+                  <div style={{ fontWeight: 700, fontSize: "0.9rem", marginTop: "0.52rem" }}>
+                    {primaryDesc.headline}
+                  </div>
+                  {primaryDesc.subline && (
+                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.12rem" }}>
+                      {primaryDesc.subline}
+                    </div>
+                  )}
+
+                  <p style={{ margin: "0.48rem 0 0.32rem", fontSize: "0.83rem", lineHeight: 1.46, color: "var(--text-primary)" }}>
                     {risk.summary}
                   </p>
-                  <p style={{ margin: 0, fontSize: "0.76rem", color: "var(--text-secondary)" }}>
-                    <strong>Next:</strong> {risk.nextAction}
+                  <p style={{ margin: 0, fontSize: "0.77rem", color: "#67e8f9" }}>
+                    <strong>Recommended fix:</strong> {risk.nextAction}
                   </p>
 
-                  <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.75rem", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.78rem", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       className="btn"
                       onClick={() => onInspectInterview(primaryInterviewId)}
                     >
-                      Inspect {primaryInterviewId}
+                      Inspect & Fix
                     </button>
 
                     {risk.category === "declined_with_backup" && backupId && (
@@ -212,7 +291,9 @@ export function RiskRadar({
                         onClick={() => onProposeSwap(risk)}
                       >
                         <ArrowRightLeft size={14} />
-                        {isSwapping ? "Creating Approval..." : `Propose Swap → ${backupName}`}
+                        {isSwapping
+                          ? "Creating Approval..."
+                          : `Create Approval Card: Swap → ${backupName}`}
                       </button>
                     )}
 

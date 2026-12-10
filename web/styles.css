@@ -315,11 +315,70 @@ body,
   align-items: start;
 }
 
+/* Audit / Before-After comparison cards */
+.diff-box {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.78rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(7, 10, 18, 0.78);
+  border: 1px solid var(--border-subtle);
+}
+
+.diff-side {
+  padding: 0.55rem 0.72rem;
+  border-radius: 0.65rem;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.diff-side-before {
+  border-left: 3px solid rgba(244, 63, 94, 0.7);
+}
+
+.diff-side-after {
+  border-left: 3px solid rgba(16, 185, 129, 0.75);
+}
+
+.avatar-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.25), rgba(129, 140, 248, 0.28));
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.workflow-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
 @media (max-width: 1120px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .two-col-grid {
+    grid-template-columns: 1fr;
+  }
+  .workflow-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .diff-box {
+    grid-template-columns: 1fr;
+  }
+  .workflow-rail {
     grid-template-columns: 1fr;
   }
 }

@@ -8,8 +8,11 @@ import {
   ClipboardCheck,
   Clock,
   Flame,
+  HelpCircle,
+  Info,
   RefreshCw,
   RotateCcw,
+  Search,
   ShieldCheck,
   Sparkles,
   Users,
@@ -24,7 +27,7 @@ import { FeedbackDebriefStudio } from "./components/FeedbackDebriefStudio";
 import { InterviewDrawer } from "./components/InterviewDrawer";
 import { RiskRadar } from "./components/RiskRadar";
 import { ScheduleTimeline } from "./components/ScheduleTimeline";
-import type { Assignment, Candidate, Person, RiskItem, Role, StudioState } from "./types";
+import type { Assignment, Candidate, Interview, Person, RiskItem, Role, StudioState } from "./types";
 
 type TabId = "command" | "timeline" | "approvals" | "feedback" | "schedules";
 
@@ -56,6 +59,8 @@ export function App() {
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [showGuide, setShowGuide] = useState(true);
+  const [interviewQuery, setInterviewQuery] = useState("");
 
   const addToast = useCallback((message: string, tone: "ok" | "error" | "info" = "info") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -104,6 +109,12 @@ export function App() {
     for (const c of state?.candidates ?? []) map.set(c.id, c);
     return map;
   }, [state?.candidates]);
+
+  const interviewsMap = useMemo(() => {
+    const map = new Map<string, Interview>();
+    for (const iv of state?.interviews ?? []) map.set(iv.id, iv);
+    return map;
+  }, [state?.interviews]);
 
   const assignmentsByIv = useMemo(() => {
     const map = new Map<string, Assignment[]>();
@@ -331,6 +342,16 @@ export function App() {
 
             <button
               type="button"
+              className={`btn ${showGuide ? "btn-cyan" : ""}`}
+              onClick={() => setShowGuide((v) => !v)}
+              title="Toggle workflow guide"
+            >
+              <HelpCircle size={14} />
+              How It Works
+            </button>
+
+            <button
+              type="button"
               className="btn"
               onClick={() => void refreshState()}
               title="Refresh data"
@@ -348,6 +369,128 @@ export function App() {
             </button>
           </div>
         </motion.header>
+
+        {/* Collapsible Interactive Workflow Explainer */}
+        <AnimatePresence>
+          {showGuide && (
+            <motion.section
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{ overflow: "hidden", marginBottom: "1.05rem" }}
+            >
+              <div className="glass-panel" style={{ borderRadius: "1rem", padding: "0.95rem 1.1rem" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", marginBottom: "0.7rem", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.84rem", fontWeight: 700 }}>
+                    <Info size={15} color="#22d3ee" />
+                    How The Interview Juggle Keeps Loops On Track
+                  </div>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "0.28rem 0.6rem", fontSize: "0.72rem" }}
+                    onClick={() => setShowGuide(false)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+
+                <div className="workflow-rail">
+                  {[
+                    {
+                      step: "1 · Detect Risks",
+                      title: "Spot Conflicts Early",
+                      desc: "Flags declined panelists, overlaps, missing links, and overdue feedback.",
+                      tab: "command" as TabId,
+                      badge: `${state?.risks.length ?? 0} active`,
+                    },
+                    {
+                      step: "2 · Propose Fix",
+                      title: "Draft Safe Changes",
+                      desc: "Finds qualified free backups & IST slots without auto-editing calendars.",
+                      tab: "timeline" as TabId,
+                      badge: "No auto-writes",
+                    },
+                    {
+                      step: "3 · Human Approval",
+                      title: "Approve Before Sync",
+                      desc: "Compare Before/After side-by-side; 1 click updates DB, Calendar & Slack.",
+                      tab: "approvals" as TabId,
+                      badge: `${pendingApprovals} pending`,
+                    },
+                    {
+                      step: "4 · Coach & Debrief",
+                      title: "Unbiased Synthesis",
+                      desc: "Masks peer scores until submitted, coaches vague notes, cites exact quotes.",
+                      tab: "feedback" as TabId,
+                      badge: `${feedbackSlaPercent}% SLA`,
+                    },
+                  ].map((item) => (
+                    <motion.button
+                      key={item.step}
+                      type="button"
+                      whileHover={{ y: -2 }}
+                      onClick={() => setActiveTab(item.tab)}
+                      className="glass-card"
+                      style={{
+                        textAlign: "left",
+                        borderRadius: "0.8rem",
+                        padding: "0.75rem 0.85rem",
+                        cursor: "pointer",
+                        color: "var(--text-primary)",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
+                        <span className="font-mono" style={{ fontSize: "0.69rem", color: "#67e8f9", fontWeight: 700 }}>
+                          {item.step}
+                        </span>
+                        <span className="badge badge-muted" style={{ fontSize: "0.66rem" }}>{item.badge}</span>
+                      </div>
+                      <div style={{ fontWeight: 700, fontSize: "0.84rem", marginTop: "0.3rem" }}>{item.title}</div>
+                      <div style={{ fontSize: "0.73rem", color: "var(--text-secondary)", marginTop: "0.2rem", lineHeight: 1.4 }}>
+                        {item.desc}
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+
+        {/* Persona Access Scope Banner */}
+        {state && !isCoordinator && (
+          <div
+            className="glass-panel"
+            style={{
+              borderRadius: "0.85rem",
+              padding: "0.68rem 0.95rem",
+              marginBottom: "0.95rem",
+              borderColor: "rgba(129,140,248,0.4)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "0.75rem",
+              flexWrap: "wrap",
+              fontSize: "0.8rem",
+            }}
+          >
+            <span>
+              Viewing as <strong>{state.caller.name}</strong> ({state.caller.kind.replace("_", " ")}):{" "}
+              {state.caller.kind === "hiring_manager"
+                ? "Scoped to interviews for roles you manage. Peer feedback visibility follows role rules."
+                : "Scoped to your assigned interviews. Other panelists' feedback stays hidden until you confirm your own."}
+            </span>
+            <button
+              type="button"
+              className="btn btn-cyan"
+              style={{ padding: "0.32rem 0.65rem", fontSize: "0.74rem" }}
+              onClick={() => setCallerId("coord-1")}
+            >
+              Switch Back to Coordinator
+            </button>
+          </div>
+        )}
 
         {/* KPI Strip */}
         <section className="kpi-grid" style={{ marginBottom: "1.05rem" }}>
@@ -544,6 +687,9 @@ export function App() {
                 <div className="two-col-grid">
                   <RiskRadar
                     risks={state.risks}
+                    interviewsMap={interviewsMap}
+                    candidatesMap={candidatesMap}
+                    rolesMap={rolesMap}
                     peopleMap={peopleMap}
                     isCoordinator={isCoordinator}
                     busyKey={busyKey}
@@ -553,22 +699,47 @@ export function App() {
                   />
 
                   <div className="glass-panel" style={{ borderRadius: "1rem", padding: "1.15rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.95rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", gap: "0.5rem", flexWrap: "wrap" }}>
                       <div>
-                        <h2 className="font-display" style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700 }}>
+                        <h2 className="font-display" style={{ margin: 0, fontSize: "1.06rem", fontWeight: 700 }}>
                           Upcoming & Active Interviews
                         </h2>
                         <p style={{ margin: "0.14rem 0 0", fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                          Scoped to active persona ({state.caller.name}) · Click any card to inspect
+                          Scoped to <strong>{state.caller.name}</strong> · Click any interview to manage RSVPs, backups & slots
                         </p>
                       </div>
                       <button type="button" className="btn btn-cyan" onClick={() => setActiveTab("timeline")}>
-                        Full Grid
+                        Weekly Grid
                       </button>
                     </div>
 
+                    <div style={{ position: "relative", marginBottom: "0.75rem" }}>
+                      <Search
+                        size={14}
+                        color="#64748b"
+                        style={{ position: "absolute", left: "0.7rem", top: "50%", transform: "translateY(-50%)" }}
+                      />
+                      <input
+                        className="input"
+                        style={{ paddingLeft: "2.1rem", paddingTop: "0.42rem", paddingBottom: "0.42rem" }}
+                        placeholder="Search candidate, role, round, or ID..."
+                        value={interviewQuery}
+                        onChange={(e) => setInterviewQuery(e.target.value)}
+                      />
+                    </div>
+
                     <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxHeight: "560px", overflowY: "auto" }}>
-                      {state.interviews.map((iv) => {
+                      {state.interviews
+                        .filter((iv) => {
+                          const q = interviewQuery.trim().toLowerCase();
+                          if (!q) return true;
+                          const candName = candidatesMap.get(iv.candidateId)?.name ?? "";
+                          const roleTitle = rolesMap.get(iv.roleId)?.title ?? "";
+                          return `${iv.id} ${candName} ${roleTitle} ${iv.round} ${iv.status}`
+                            .toLowerCase()
+                            .includes(q);
+                        })
+                        .map((iv) => {
                         const cand = candidatesMap.get(iv.candidateId);
                         const role = rolesMap.get(iv.roleId);
                         const ivRisks = risksByIv.get(iv.id) ?? [];
@@ -645,6 +816,10 @@ export function App() {
               {activeTab === "approvals" && (
                 <ApprovalsQueue
                   approvals={state.approvals}
+                  interviewsMap={interviewsMap}
+                  candidatesMap={candidatesMap}
+                  rolesMap={rolesMap}
+                  peopleMap={peopleMap}
                   isCoordinator={isCoordinator}
                   busyKey={busyKey}
                   onDecide={handleDecideApproval}
@@ -674,6 +849,7 @@ export function App() {
                   isCoordinator={isCoordinator}
                   auditLogs={state.auditLogs}
                   reminders={state.reminders}
+                  peopleMap={peopleMap}
                   onRefresh={() => refreshState(true)}
                   onToast={addToast}
                 />
