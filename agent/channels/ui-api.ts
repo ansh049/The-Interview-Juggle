@@ -2,6 +2,7 @@ import { defineChannel, GET, POST } from "eve/channels";
 import { formatIstDateTime, getIstWeekBounds } from "../../src/clock.js";
 import { DomainError, type Recommendation } from "../../src/domain/schemas.js";
 import { canAccessInterview, canViewPanelistFeedback } from "../../src/domain/auth.js";
+import { computeFeedbackMetrics } from "../../src/domain/feedback-rules.js";
 import { createCalendarAdapter } from "../../src/integrations/calendar.js";
 import { createSlackSender } from "../../src/integrations/slack-notify.js";
 import { buildSeedFixture } from "../../src/seed/fixture.js";
@@ -145,7 +146,32 @@ export default defineChannel({
             ? await service.findConflicts(coordCaller)
             : { clockIso: clock.nowIso(), clockIst: formatIstDateTime(clock.nowIso()), count: 0, risks: [] };
 
-        const weekSummary = await service.getWeekSummary(caller);
+        const callerOwnAssignments = assignments.filter(
+          (a) => visibleIds.has(a.interviewId) && a.personId === caller.id,
+        );
+        const callerOwnFeedbacks = feedbacks.filter(
+          (f) => visibleIds.has(f.interviewId) && f.panelistId === caller.id,
+        );
+        const weekSummary =
+          caller.kind === "panelist"
+            ? {
+                weekBoundsIst: {
+                  start: formatIstDateTime(getIstWeekBounds(clock).startUtc),
+                  end: formatIstDateTime(getIstWeekBounds(clock).endUtc),
+                },
+                totalInterviews: visibleInterviews.length,
+                byStatus: {},
+                atRiskCount: 0,
+                riskIds: [],
+                feedbackMetrics: computeFeedbackMetrics(
+                  visibleInterviews,
+                  callerOwnAssignments,
+                  callerOwnFeedbacks,
+                  clock,
+                ),
+                pendingApprovals: 0,
+              }
+            : await service.getWeekSummary(caller);
 
         return Response.json({
           ok: true,

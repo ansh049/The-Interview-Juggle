@@ -33,6 +33,7 @@ interface FeedbackDebriefStudioProps {
   onRefresh: () => Promise<void>;
   onToast: (msg: string, tone?: "ok" | "error" | "info") => void;
   onAskEve: (prompt: string) => void;
+  onSwitchCaller: (personId: string) => void;
 }
 
 export function FeedbackDebriefStudio({
@@ -46,6 +47,7 @@ export function FeedbackDebriefStudio({
   onRefresh,
   onToast,
   onAskEve,
+  onSwitchCaller,
 }: FeedbackDebriefStudioProps) {
   const [selectedIvId, setSelectedIvId] = useState<string>(() => {
     const completed = interviews.find((i) => i.status === "completed");
@@ -446,6 +448,35 @@ export function FeedbackDebriefStudio({
               </div>
             </div>
 
+            {panelistId && callerId !== panelistId && (
+              <div
+                className="glass-card"
+                style={{
+                  borderRadius: "0.75rem",
+                  padding: "0.68rem 0.8rem",
+                  borderColor: "rgba(34,211,238,0.4)",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "0.65rem",
+                  flexWrap: "wrap",
+                  fontSize: "0.77rem",
+                }}
+              >
+                <span style={{ color: "var(--text-secondary)" }}>
+                  Only <strong>{peopleMap.get(panelistId)?.name ?? panelistId}</strong> can submit their own rubric (strict RBAC authorship).
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-cyan"
+                  style={{ padding: "0.34rem 0.65rem", fontSize: "0.73rem" }}
+                  onClick={() => onSwitchCaller(panelistId)}
+                >
+                  Switch Persona to {peopleMap.get(panelistId)?.name ?? panelistId}
+                </button>
+              </div>
+            )}
+
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
               <label style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", fontSize: "0.8rem", cursor: "pointer" }}>
                 <input
@@ -455,7 +486,11 @@ export function FeedbackDebriefStudio({
                 />
                 Confirm submission & unlock peer visibility
               </label>
-              <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting || !panelistId || callerId !== panelistId}
+              >
                 <Send size={14} />
                 {submitting ? "Submitting..." : "Submit Feedback"}
               </button>

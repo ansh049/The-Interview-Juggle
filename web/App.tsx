@@ -840,6 +840,7 @@ export function App() {
                   onRefresh={() => refreshState(true)}
                   onToast={addToast}
                   onAskEve={openCopilotWithPrompt}
+                  onSwitchCaller={setCallerId}
                 />
               )}
 
