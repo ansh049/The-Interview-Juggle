@@ -510,103 +510,211 @@ export function FeedbackDebriefStudio({
           {!debrief ? (
             <div className="glass-card" style={{ borderRadius: "0.85rem", padding: "1.35rem", color: "var(--text-secondary)", fontSize: "0.84rem", lineHeight: 1.55 }}>
               Select a completed interview (such as <strong>Karan Malhotra · Deep Technical (int-08)</strong>) and click{" "}
-              <strong>Build Debrief</strong> to visualize competency averages, direct panelist citations, strengths, and concerns side by side.
+              <strong>Build Debrief</strong> to visualize competency averages, direct panelist citations, agreements/disagreements, strengths, and concerns side by side.
             </div>
-          ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
-            >
-              <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
-                  <div>
-                    <div className="font-display" style={{ fontWeight: 700, fontSize: "0.98rem" }}>
-                      {debrief.candidateName} · {debrief.roleTitle}
+          ) : (() => {
+            const views = debrief.panelistViews ?? [];
+            const missing = debrief.missingFeedback ?? [];
+            const needsDetail = debrief.needsDetailFeedback ?? [];
+            const totalExpected = views.length + missing.length + needsDetail.length;
+
+            const recCounts: Record<string, number> = {};
+            for (const v of views) {
+              if (v.recommendation) {
+                recCounts[v.recommendation] = (recCounts[v.recommendation] ?? 0) + 1;
+              }
+            }
+
+            const compBuckets = new Map<
+              string,
+              {
+                competencyId: string;
+                competencyName: string;
+                entries: Array<{ panelistId: string; panelistName: string; feedbackId: string; score: number; evidence: string }>;
+              }
+            >();
+            for (const v of views) {
+              for (const r of v.ratings ?? []) {
+                const existing = compBuckets.get(r.competencyId) ?? {
+                  competencyId: r.competencyId,
+                  competencyName: r.competencyName,
+                  entries: [],
+                };
+                existing.entries.push({
+                  panelistId: v.panelistId,
+                  panelistName: v.panelistName,
+                  feedbackId: v.feedbackId,
+                  score: r.score,
+                  evidence: r.evidence,
+                });
+                compBuckets.set(r.competencyId, existing);
+              }
+            }
+            const competencyMatrix = Array.from(compBuckets.values());
+
+            const citedStrengths = views.flatMap((v) =>
+              (v.strengths ?? []).map((text) => ({ panelistName: v.panelistName, feedbackId: v.feedbackId, text })),
+            );
+            const citedConcerns = views.flatMap((v) =>
+              (v.concerns ?? []).map((text) => ({ panelistName: v.panelistName, feedbackId: v.feedbackId, text })),
+            );
+
+            return (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}
+              >
+                <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem" }}>
+                    <div>
+                      <div className="font-display" style={{ fontWeight: 700, fontSize: "0.98rem" }}>
+                        {debrief.candidateName} · {debrief.roleTitle}
+                      </div>
+                      <div className="font-mono" style={{ fontSize: "0.73rem", color: "var(--text-muted)" }}>
+                        {debrief.interviewId} · {debrief.round} · {debrief.scheduledIst}
+                      </div>
                     </div>
-                    <div className="font-mono" style={{ fontSize: "0.73rem", color: "var(--text-muted)" }}>
-                      {debrief.interviewId} · {debrief.round} · {debrief.generatedAtIst}
-                    </div>
-                  </div>
-                  <span className="badge badge-ok">
-                    {debrief.completeness.submittedCount}/{debrief.completeness.expectedCount} panelists submitted
-                  </span>
-                </div>
-                <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.6rem" }}>
-                  {Object.entries(debrief.recommendationDistribution).map(([rec, count]) => (
-                    <span key={rec} className="badge badge-indigo">
-                      {rec.replace(/_/g, " ")}: {count}
+                    <span className={`badge ${missing.length === 0 && needsDetail.length === 0 && views.length > 0 ? "badge-ok" : "badge-medium"}`}>
+                      {views.length}/{totalExpected || views.length} complete rubrics
                     </span>
-                  ))}
-                </div>
-              </div>
-
-              {debrief.competencyMatrix.map((row) => {
-                const pct = row.averageScore !== null ? (row.averageScore / 4) * 100 : 0;
-                return (
-                  <div key={row.competencyId} className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontWeight: 700, fontSize: "0.85rem" }}>{row.competencyName}</span>
-                      <span className="badge badge-info font-mono">
-                        Avg {row.averageScore !== null ? row.averageScore.toFixed(1) : "N/A"} / 4
+                  </div>
+                  <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.6rem" }}>
+                    {Object.entries(recCounts).map(([rec, count]) => (
+                      <span key={rec} className="badge badge-indigo">
+                        {rec.replace(/_/g, " ")}: {count}
                       </span>
-                    </div>
-                    <div style={{ height: 6, borderRadius: 999, background: "rgba(148,163,184,0.16)", marginTop: "0.45rem", overflow: "hidden" }}>
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${pct}%` }}
-                        transition={{ duration: 0.55, ease: "easeOut" }}
-                        style={{
-                          height: "100%",
-                          borderRadius: 999,
-                          background: "linear-gradient(90deg, #22d3ee, #10b981)",
-                        }}
-                      />
-                    </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.6rem" }}>
-                      {row.entries.map((e) => (
-                        <div key={e.panelistId} style={{ fontSize: "0.78rem", color: "var(--text-secondary)", borderLeft: "2px solid rgba(34,211,238,0.4)", paddingLeft: "0.55rem" }}>
-                          <strong style={{ color: "var(--text-primary)" }}>{e.panelistName} ({e.score}/4):</strong> "{e.evidence}"
-                        </div>
-                      ))}
-                    </div>
+                    ))}
+                    {debrief.excludedFlaggedCount > 0 && (
+                      <span className="badge badge-muted">
+                        Protected remarks redacted: {debrief.excludedFlaggedCount}
+                      </span>
+                    )}
                   </div>
-                );
-              })}
+                </div>
 
-              {(debrief.strengths.length > 0 || debrief.concerns.length > 0) && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
-                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(16,185,129,0.28)" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#6ee7b7", marginBottom: "0.4rem" }}>
-                      <ThumbsUp size={13} /> Cited Strengths
+                {debrief.insufficientEvidenceNote && (
+                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(245,158,11,0.4)", fontSize: "0.8rem", color: "#fcd34d" }}>
+                    <strong>Heads up:</strong> {debrief.insufficientEvidenceNote}
+                    {missing.length > 0 && (
+                      <div style={{ marginTop: "0.25rem", color: "var(--text-secondary)" }}>
+                        Missing feedback: {missing.map((m) => m.panelistName).join(", ")}
+                      </div>
+                    )}
+                    {needsDetail.length > 0 && (
+                      <div style={{ marginTop: "0.25rem", color: "var(--text-secondary)" }}>
+                        Needs coaching detail: {needsDetail.map((m) => m.panelistName).join(", ")}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {((debrief.agreements?.length ?? 0) > 0 || (debrief.disagreements?.length ?? 0) > 0) && (
+                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                    <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#67e8f9" }}>
+                      Source-Cited Alignment & Divergences
                     </div>
-                    {debrief.strengths.map((s, i) => (
-                      <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
-                        <strong>{s.panelistName}:</strong> {s.text}
+                    {(debrief.agreements ?? []).map((a, idx) => (
+                      <div key={`ag-${idx}`} style={{ fontSize: "0.79rem", color: "#6ee7b7" }}>
+                        • {a.text}{" "}
+                        <span className="font-mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                          [{a.sourceFeedbackIds.join(", ")}]
+                        </span>
+                      </div>
+                    ))}
+                    {(debrief.disagreements ?? []).map((d, idx) => (
+                      <div key={`dis-${idx}`} style={{ fontSize: "0.79rem", color: "#fcd34d" }}>
+                        • {d.text}{" "}
+                        <span className="font-mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                          [{d.sourceFeedbackIds.join(", ")}]
+                        </span>
                       </div>
                     ))}
                   </div>
-                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(245,158,11,0.28)" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#fcd34d", marginBottom: "0.4rem" }}>
-                      <ThumbsDown size={13} /> Cited Concerns
-                    </div>
-                    {debrief.concerns.map((c, i) => (
-                      <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
-                        <strong>{c.panelistName}:</strong> {c.text}
+                )}
+
+                {competencyMatrix.map((row) => {
+                  const avg =
+                    row.entries.length > 0
+                      ? row.entries.reduce((sum, e) => sum + e.score, 0) / row.entries.length
+                      : null;
+                  const pct = avg !== null ? (avg / 4) * 100 : 0;
+                  return (
+                    <div key={row.competencyId} className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span style={{ fontWeight: 700, fontSize: "0.85rem" }}>{row.competencyName}</span>
+                        <span className="badge badge-info font-mono">
+                          Avg {avg !== null ? avg.toFixed(1) : "N/A"} / 4
+                        </span>
                       </div>
-                    ))}
+                      <div style={{ height: 6, borderRadius: 999, background: "rgba(148,163,184,0.16)", marginTop: "0.45rem", overflow: "hidden" }}>
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 0.55, ease: "easeOut" }}
+                          style={{
+                            height: "100%",
+                            borderRadius: 999,
+                            background: "linear-gradient(90deg, #22d3ee, #10b981)",
+                          }}
+                        />
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.6rem" }}>
+                        {row.entries.map((e) => (
+                          <div key={`${e.panelistId}-${e.feedbackId}`} style={{ fontSize: "0.78rem", color: "var(--text-secondary)", borderLeft: "2px solid rgba(34,211,238,0.4)", paddingLeft: "0.55rem" }}>
+                            <strong style={{ color: "var(--text-primary)" }}>{e.panelistName} ({e.score}/4):</strong> "{e.evidence}"{" "}
+                            <span className="font-mono" style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
+                              [{e.feedbackId}]
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {(citedStrengths.length > 0 || citedConcerns.length > 0) && (
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
+                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(16,185,129,0.28)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#6ee7b7", marginBottom: "0.4rem" }}>
+                        <ThumbsUp size={13} /> Cited Strengths
+                      </div>
+                      {citedStrengths.length === 0 ? (
+                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>None recorded.</div>
+                      ) : (
+                        citedStrengths.map((s, i) => (
+                          <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
+                            <strong>{s.panelistName}:</strong> {s.text}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(245,158,11,0.28)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#fcd34d", marginBottom: "0.4rem" }}>
+                        <ThumbsDown size={13} /> Cited Concerns
+                      </div>
+                      {citedConcerns.length === 0 ? (
+                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>None recorded.</div>
+                      ) : (
+                        citedConcerns.map((c, i) => (
+                          <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
+                            <strong>{c.panelistName}:</strong> {c.text}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(129,140,248,0.35)" }}>
+                  <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#c7d2fe" }}>Human Decision Boundary</div>
+                  <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
+                    All claims above cite verified feedback IDs without auto-ranking candidates or generating an automated hire/no-hire verdict.
                   </div>
                 </div>
-              )}
-
-              <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(129,140,248,0.35)" }}>
-                <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#c7d2fe" }}>Human Decision Boundary</div>
-                <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
-                  {debrief.decisionNote}
-                </div>
-              </div>
-            </motion.div>
-          )}
+              </motion.div>
+            );
+          })()}
         </div>
       </div>
     </div>

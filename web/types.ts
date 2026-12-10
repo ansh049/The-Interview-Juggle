@@ -205,31 +205,43 @@ export interface BackupCandidate {
   weeklyLoadCount: number;
 }
 
+export interface CitedClaim {
+  text: string;
+  sourceFeedbackIds: string[];
+}
+
+export interface PanelistDebriefView {
+  feedbackId: string;
+  panelistId: string;
+  panelistName: string;
+  recommendation: Recommendation | null;
+  ratings: Array<{
+    competencyId: string;
+    competencyName: string;
+    score: 1 | 2 | 3 | 4;
+    evidence: string;
+  }>;
+  strengths: string[];
+  concerns: string[];
+  explanation: string | null;
+  flagsExcludedCount: number;
+}
+
 export interface DebriefReport {
   interviewId: string;
   candidateName: string;
   roleTitle: string;
   round: string;
-  generatedAtIst: string;
-  completeness: {
-    submittedCount: number;
-    expectedCount: number;
-    missingPanelists: string[];
-  };
-  recommendationDistribution: Record<string, number>;
-  competencyMatrix: Array<{
-    competencyId: string;
-    competencyName: string;
-    averageScore: number | null;
-    entries: Array<{
-      panelistId: string;
-      panelistName: string;
-      score: number;
-      evidence: string;
-    }>;
+  scheduledIst: string;
+  panelistViews: PanelistDebriefView[];
+  agreements: CitedClaim[];
+  disagreements: CitedClaim[];
+  missingFeedback: Array<{ panelistId: string; panelistName: string }>;
+  needsDetailFeedback: Array<{
+    panelistId: string;
+    panelistName: string;
+    feedbackId: string;
   }>;
-  strengths: Array<{ panelistId: string; panelistName: string; text: string }>;
-  concerns: Array<{ panelistId: string; panelistName: string; text: string }>;
-  divergences: string[];
-  decisionNote: string;
+  excludedFlaggedCount: number;
+  insufficientEvidenceNote: string | null;
 }
