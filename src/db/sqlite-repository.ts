@@ -734,7 +734,11 @@ export class SqliteRepository implements Repository {
     decidedBy: string;
     clock: Clock;
   }): Promise<{ approval: Approval; interview: Interview }> {
-    return this.runImmediateTx((db) => {
+    const txResult = this.runImmediateTx<{
+      terminalError?: DomainError;
+      approval?: Approval;
+      interview?: Interview;
+    }>((db) => {
       const apRow = db.prepare(`SELECT * FROM approvals WHERE id = ?`).get(params.approvalId) as
         | Record<string, unknown>
         | undefined;
@@ -779,17 +783,42 @@ export class SqliteRepository implements Repository {
         return { approval: rejected, interview };
       }
 
-      // Check expiry & staleness and persist terminal status if invalid
+      // Check expiry & staleness and persist terminal status before throwing
       if (params.clock.nowMs() >= Date.parse(before.expiresAt) && before.status === "pending") {
         db.prepare(`UPDATE approvals SET status = 'expired' WHERE id = ?`).run(before.id);
-        throw new DomainError("EXPIRED", `Approval ${before.id} expired at ${before.expiresAt}.`);
+        this.insertAudit(db, {
+          id: `audit-${randomUUID()}`,
+          actor: params.decidedBy,
+          action: "approval.expired",
+          target: before.id,
+          before,
+          after: { ...before, status: "expired" },
+          time: params.clock.nowIso(),
+        });
+        return {
+          terminalError: new DomainError(
+            "EXPIRED",
+            `Approval ${before.id} expired at ${before.expiresAt}.`,
+          ),
+        };
       }
       if (before.interviewVersion !== interview.version && before.status === "pending") {
         db.prepare(`UPDATE approvals SET status = 'stale' WHERE id = ?`).run(before.id);
-        throw new DomainError(
-          "STALE_VERSION",
-          `Approval ${before.id} is stale (expected v${before.interviewVersion}, current v${interview.version}).`,
-        );
+        this.insertAudit(db, {
+          id: `audit-${randomUUID()}`,
+          actor: params.decidedBy,
+          action: "approval.stale",
+          target: before.id,
+          before,
+          after: { ...before, status: "stale" },
+          time: params.clock.nowIso(),
+        });
+        return {
+          terminalError: new DomainError(
+            "STALE_VERSION",
+            `Approval ${before.id} is stale (expected v${before.interviewVersion}, current v${interview.version}).`,
+          ),
+        };
       }
 
       assertApprovalExecutable({ approval: before, interview, clock: params.clock });
@@ -823,6 +852,11 @@ export class SqliteRepository implements Repository {
 
       return { approval: executing, interview };
     });
+
+    if (txResult.terminalError) {
+      throw txResult.terminalError;
+    }
+    return { approval: txResult.approval!, interview: txResult.interview! };
   }
 
   async finalizeApprovalExecution(params: {

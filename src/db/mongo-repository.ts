@@ -473,7 +473,11 @@ export class MongoRepository implements Repository {
     decidedBy: string;
     clock: Clock;
   }): Promise<{ approval: Approval; interview: Interview }> {
-    return this.runTx(async (session) => {
+    const txResult = await this.runTx<{
+      terminalError?: DomainError;
+      approval?: Approval;
+      interview?: Interview;
+    }>(async (session) => {
       const before = stripMongoId(
         await this.col<Approval>("approvals").findOne({ id: params.approvalId }, { session }),
       );
@@ -528,7 +532,12 @@ export class MongoRepository implements Repository {
           { $set: { status: "expired" } },
           { session },
         );
-        throw new DomainError("EXPIRED", `Approval ${before.id} expired at ${before.expiresAt}.`);
+        return {
+          terminalError: new DomainError(
+            "EXPIRED",
+            `Approval ${before.id} expired at ${before.expiresAt}.`,
+          ),
+        };
       }
       if (before.interviewVersion !== interview.version && before.status === "pending") {
         await this.col<Approval>("approvals").updateOne(
@@ -536,10 +545,12 @@ export class MongoRepository implements Repository {
           { $set: { status: "stale" } },
           { session },
         );
-        throw new DomainError(
-          "STALE_VERSION",
-          `Approval ${before.id} is stale (expected v${before.interviewVersion}, current v${interview.version}).`,
-        );
+        return {
+          terminalError: new DomainError(
+            "STALE_VERSION",
+            `Approval ${before.id} is stale (expected v${before.interviewVersion}, current v${interview.version}).`,
+          ),
+        };
       }
 
       assertApprovalExecutable({ approval: before, interview, clock: params.clock });
@@ -576,6 +587,11 @@ export class MongoRepository implements Repository {
 
       return { approval: executing, interview };
     });
+
+    if (txResult.terminalError) {
+      throw txResult.terminalError;
+    }
+    return { approval: txResult.approval!, interview: txResult.interview! };
   }
 
   async finalizeApprovalExecution(params: {
