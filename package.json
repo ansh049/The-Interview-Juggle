@@ -16,6 +16,7 @@
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
     "reset": "tsx scripts/reset.ts",
+    "demo": "tsx scripts/reset.ts && tsx scripts/demo.ts",
     "schedule:run": "tsx scripts/run-schedule.ts"
   },
   "keywords": [],
