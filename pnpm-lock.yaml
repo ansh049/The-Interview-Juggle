@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: ^3.0.102
+        version: 3.0.102(zod@4.6.7)
       ai:
         specifier: ^7.1.3
         version: 7.1.3(zod@4.6.7)
@@ -230,6 +233,12 @@ packages:
 
   '@ai-sdk/gateway@4.0.165':
     resolution: {integrity: sha512-TSyR9i5clRBl2YWccwtfmyXaF89hwiy18lYXc491eWXuadEfqctdoBlPQlX/n9bVrR1zxIuDRFkA87Ul0cXBTw==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/openai-compatible@3.0.102':
+    resolution: {integrity: sha512-kgofyQEXlth/GIgDKKMRM/zTFllnliVv3aDuj2T6jLyqA4ptUdBoMlNAcv6uxD/91Ed8wObXQg1ey4BnnXOi8g==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -1609,6 +1618,12 @@ snapshots:
       '@ai-sdk/provider': 4.0.40
       '@ai-sdk/provider-utils': 5.0.90(zod@4.6.7)
       '@vercel/oidc': 3.2.0
+      zod: 4.6.7
+
+  '@ai-sdk/openai-compatible@3.0.102(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.90(zod@4.6.7)
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.90(zod@4.6.7)':
