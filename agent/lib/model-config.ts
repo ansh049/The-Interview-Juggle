@@ -6,6 +6,69 @@ import { mockModel } from "eve/evals";
 export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const RETIRED_GROQ_MODELS = new Set(["llama-3.1-8b-instant", "groq/llama-3.1-8b-instant"]);
 
+interface RateLimitState {
+  remainingTokens: number | null;
+  resetAtMs: number;
+}
+
+const groqRateState: RateLimitState = {
+  remainingTokens: null,
+  resetAtMs: 0,
+};
+
+function sleepWithAbort(ms: number, signal?: AbortSignal | null): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  if (signal?.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function parseDurationToMs(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (/^\d+(\.\d+)?$/.test(trimmed)) {
+    return Math.ceil(Number(trimmed) * 1000);
+  }
+  let totalMs = 0;
+  let matched = false;
+  for (const match of trimmed.matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/gi)) {
+    matched = true;
+    const val = Number(match[1]);
+    const unit = match[2]!.toLowerCase();
+    if (unit === "ms") totalMs += val;
+    else if (unit === "s") totalMs += val * 1000;
+    else if (unit === "m") totalMs += val * 60_000;
+    else if (unit === "h") totalMs += val * 3_600_000;
+  }
+  return matched ? Math.ceil(totalMs) : null;
+}
+
+function updateRateLimitFromHeaders(headers: Headers): void {
+  const remainingRaw = headers.get("x-ratelimit-remaining-tokens");
+  const resetRaw = headers.get("x-ratelimit-reset-tokens");
+  if (remainingRaw !== null) {
+    const rem = Number(remainingRaw);
+    if (Number.isFinite(rem)) {
+      groqRateState.remainingTokens = rem;
+    }
+  }
+  const resetMs = parseDurationToMs(resetRaw);
+  if (resetMs !== null) {
+    groqRateState.resetAtMs = Date.now() + resetMs;
+  }
+}
+
 function resolveGroqKey(): string {
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) return groqKey;
@@ -55,14 +118,20 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
       headers.set("Authorization", `Bearer ${key}`);
 
       let body = init?.body;
+      let estimatedPromptTokens = 1500;
       if (typeof body === "string") {
         try {
           const parsed = JSON.parse(body) as {
+            model?: string;
             max_tokens?: number;
+            reasoning_effort?: string;
             messages?: Array<Record<string, unknown>>;
           };
-          if (typeof parsed.max_tokens === "number" && parsed.max_tokens > 8192) {
-            parsed.max_tokens = 8192;
+          if (typeof parsed.max_tokens === "number" && parsed.max_tokens > 4096) {
+            parsed.max_tokens = 4096;
+          }
+          if ((parsed.model ?? groqModelId).includes("gpt-oss") && !parsed.reasoning_effort) {
+            parsed.reasoning_effort = "low";
           }
           if (Array.isArray(parsed.messages)) {
             for (const msg of parsed.messages) {
@@ -73,9 +142,48 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
             }
           }
           body = JSON.stringify(parsed);
+          estimatedPromptTokens = Math.ceil(body.length / 4);
         } catch {
           // leave non-JSON body unchanged
         }
+      }
+
+      // Pace requests proactively when Groq's remaining TPM bucket is below this step's prompt size
+      const now = Date.now();
+      if (
+        groqRateState.remainingTokens !== null &&
+        now < groqRateState.resetAtMs &&
+        groqRateState.remainingTokens < Math.min(estimatedPromptTokens, 6500)
+      ) {
+        const paceMs = Math.min(groqRateState.resetAtMs - now + 400, 62_000);
+        await sleepWithAbort(paceMs, init?.signal);
+      }
+
+      const maxAttempts = 4;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const response = await fetch(url, { ...init, headers, body });
+        updateRateLimitFromHeaders(response.headers);
+
+        if (response.status !== 429 || attempt === maxAttempts - 1) {
+          return response;
+        }
+
+        let waitMs =
+          parseDurationToMs(response.headers.get("retry-after")) ??
+          parseDurationToMs(response.headers.get("x-ratelimit-reset-tokens"));
+
+        if (waitMs === null) {
+          try {
+            const errText = await response.clone().text();
+            const match = errText.match(/try again in\s+([0-9.]+(?:ms|s|m))/i);
+            waitMs = parseDurationToMs(match?.[1]);
+          } catch {
+            // ignore clone errors
+          }
+        }
+
+        const boundedWaitMs = Math.min(Math.max((waitMs ?? 12_000) + 600, 2000), 62_000);
+        await sleepWithAbort(boundedWaitMs, init?.signal);
       }
 
       return fetch(url, { ...init, headers, body });
