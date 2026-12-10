@@ -813,6 +813,38 @@ export class CoordinatorService {
     }
   }
 
+  async retryPendingApprovals(caller: Person): Promise<{
+    retried: string[];
+    completed: string[];
+    stillFailing: Array<{ id: string; error: string }>;
+  }> {
+    assertCoordinator(caller);
+    const approvals = await this.repo.listApprovals();
+    const pendingRetry = approvals.filter((a) => a.status === "failed_pending_retry");
+    const retried: string[] = [];
+    const completed: string[] = [];
+    const stillFailing: Array<{ id: string; error: string }> = [];
+
+    for (const ap of pendingRetry) {
+      retried.push(ap.id);
+      try {
+        await this.executeApprovalDecision({
+          caller,
+          approvalId: ap.id,
+          decision: "approve",
+        });
+        completed.push(ap.id);
+      } catch (err) {
+        stillFailing.push({
+          id: ap.id,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    return { retried, completed, stillFailing };
+  }
+
   /**
    * Direct coordinator-approved execution helper used when `eve`'s own HITL
    * approval gate already obtained coordinator approval for a single tool call.
