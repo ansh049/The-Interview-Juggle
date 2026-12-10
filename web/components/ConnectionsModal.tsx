@@ -84,27 +84,35 @@ export function ConnectionsModal({
               zIndex: 75,
             }}
           />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 12 }}
-            className="glass-panel"
+          <div
             style={{
               position: "fixed",
-              top: "50%",
-              left: "50%",
-              transform: "translate(-50%, -50%)",
-              width: "min(560px, 94vw)",
-              maxHeight: "88vh",
-              overflowY: "auto",
-              borderRadius: "1.05rem",
-              padding: "1.25rem",
+              inset: 0,
               zIndex: 80,
               display: "flex",
-              flexDirection: "column",
-              gap: "0.9rem",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "1rem",
+              pointerEvents: "none",
             }}
           >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 12 }}
+              className="glass-panel"
+              style={{
+                pointerEvents: "auto",
+                width: "min(560px, 100%)",
+                maxHeight: "calc(100vh - 2rem)",
+                overflowY: "auto",
+                borderRadius: "1.05rem",
+                padding: "1.25rem",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.9rem",
+              }}
+            >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <h2 className="font-display" style={{ margin: 0, fontSize: "1.08rem" }}>
@@ -176,7 +184,8 @@ export function ConnectionsModal({
                 </button>
               </div>
             </div>
-          </motion.div>
+            </motion.div>
+          </div>
         </>
       )}
     </AnimatePresence>
