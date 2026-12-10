@@ -121,11 +121,13 @@ export function FeedbackDebriefStudio({
     setSubmitting(true);
     setValidationQuestions([]);
     try {
-      const ratings = role.competencies.map((c) => ({
-        competencyId: c.id,
-        score: scores[c.id]?.score ?? 3,
-        evidence: scores[c.id]?.evidence.trim() || "Observed during technical round.",
-      }));
+      const ratings = role.competencies
+        .filter((c) => (scores[c.id]?.evidence ?? "").trim().length > 0)
+        .map((c) => ({
+          competencyId: c.id,
+          score: scores[c.id]?.score ?? 3,
+          evidence: scores[c.id]!.evidence.trim(),
+        }));
       const res = await uiApi.submitFeedback(callerId, {
         interviewId: selectedInterview.id,
         panelistId: panelistId || undefined,
@@ -142,12 +144,14 @@ export function FeedbackDebriefStudio({
         recommendation,
         confirm: confirmSubmit,
       });
-      setValidationQuestions(res.validation.questions);
+      const questions = res.validation?.targetedQuestions ?? [];
+      const isComplete = res.validation?.status === "complete";
+      setValidationQuestions(questions);
       onToast(
-        res.validation.complete
+        isComplete
           ? `Feedback saved as COMPLETE for ${selectedInterview.id}`
-          : `Feedback needs detail (${res.validation.questions.length} coaching prompts)`,
-        res.validation.complete ? "ok" : "info",
+          : `Feedback needs detail (${questions.length} coaching prompts)`,
+        isComplete ? "ok" : "info",
       );
       await onRefresh();
     } catch (err) {
@@ -331,6 +335,15 @@ export function FeedbackDebriefStudio({
                 className="btn"
                 onClick={() => {
                   setRawText("Seemed good, 7/10");
+                  setStrengthsText("");
+                  setConcernsText("");
+                  if (role) {
+                    const cleared: Record<string, { score: 1 | 2 | 3 | 4; evidence: string }> = {};
+                    for (const c of role.competencies) {
+                      cleared[c.id] = { score: 3, evidence: "good" };
+                    }
+                    setScores(cleared);
+                  }
                   setConfirmSubmit(false);
                 }}
               >

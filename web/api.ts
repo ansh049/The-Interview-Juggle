@@ -102,7 +102,20 @@ export const uiApi = {
     requestJson<{
       ok: true;
       feedback: { status: string; id: string };
-      validation: { complete: boolean; questions: string[]; missingCompetencies: string[] };
+      validation: {
+        status: "missing" | "needs_detail" | "complete";
+        missingFocusCompetencyIds: string[];
+        vagueEvidenceCompetencyIds: string[];
+        missingStrength: boolean;
+        missingConcern: boolean;
+        missingRecommendation: boolean;
+        missingExplanation: boolean;
+        needsConfirmation: boolean;
+        flags: string[];
+        targetedQuestions: string[];
+        escalateToCoordinator: boolean;
+      };
+      flaggedProtectedContent: boolean;
     }>("/eve/v1/ui/feedback", callerId, {
       method: "POST",
       body: JSON.stringify(body),
