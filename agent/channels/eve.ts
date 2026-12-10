@@ -13,7 +13,7 @@ import { eveChannel, type EveAuthResult } from "eve/channels/eve";
  * bearer-token verification so tests and scripts can impersonate seeded users
  * without trusting unauthenticated headers.
  */
-const bearerAuth: AuthFn<Request, EveAuthResult> = async (request) => {
+export const bearerAuth: AuthFn<Request, EveAuthResult> = async (request) => {
   const configuredToken = process.env.EVE_HTTP_BEARER_TOKEN;
   const presented = extractBearerToken(request.headers.get("authorization"));
   if (!presented) {
