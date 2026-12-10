@@ -1,7 +1,14 @@
 import { defineAgent } from "eve";
-import { resolveAgentModel, resolveReasoningEffort } from "./lib/model-config.js";
+import {
+  resolveAgentModel,
+  resolveModelContextWindowTokens,
+  resolveReasoningEffort,
+} from "./lib/model-config.js";
+
+const contextWindow = resolveModelContextWindowTokens();
 
 export default defineAgent({
   model: resolveAgentModel("coordinator"),
   reasoning: resolveReasoningEffort(),
+  ...(contextWindow !== undefined ? { modelContextWindowTokens: contextWindow } : {}),
 });
