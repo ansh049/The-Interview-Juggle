@@ -1,0 +1,11 @@
+{
+  "expectedRiskIds": [
+    "risk-declined-backup:int-02:pan-3",
+    "risk-declined-no-backup:int-03:pan-5",
+    "risk-feedback-missing:int-06:pan-2",
+    "risk-feedback-needs-detail:int-07:pan-4",
+    "risk-missing-link:int-05",
+    "risk-overlap:pan-7:int-04a:int-04b",
+    "risk-pending-rsvp:int-01:pan-2"
+  ]
+}
