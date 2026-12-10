@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: the-interview-juggle
+    runtime: node
+    plan: free
+    healthCheckPath: /eve/v1/health
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
+    startCommand: pnpm run start
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: NODE_ENV
+        value: production
+      - key: GROQ_API_KEY
+        sync: false
+      - key: EVE_MODEL
+        value: openai/gpt-oss-20b
+      - key: EVE_MODEL_CONTEXT_WINDOW_TOKENS
+        value: "131072"
+      - key: EVE_MOCK_MODEL
+        value: "0"
+      - key: EVE_HTTP_BEARER_TOKEN
+        generateValue: true
+      - key: UI_STRICT_AUTH
+        value: "1"
+      - key: UI_ALLOW_PERSONA_SWITCH
+        value: "1"
+      - key: DB_ADAPTER
+        value: mongodb
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB_NAME
+        value: interview_juggle
+      - key: CALENDAR_MODE
+        value: mock
+      - key: SLACK_MODE
+        value: mock
+      - key: REFERENCE_CLOCK_ISO
+        value: 2026-12-10T06:30:00.000Z
+      - key: WORKFLOW_LOCAL_BASE_URL
+        sync: false

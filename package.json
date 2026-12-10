@@ -12,7 +12,7 @@
     "build:ui": "vite build",
     "dev": "eve dev",
     "ui": "vite",
-    "start": "eve start",
+    "start": "eve start --host 0.0.0.0",
     "eval": "eve eval",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
