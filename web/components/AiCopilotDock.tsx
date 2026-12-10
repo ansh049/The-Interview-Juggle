@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { getStoredBearerToken } from "../api";
 
 interface AiCopilotDockProps {
   open: boolean;
@@ -46,9 +47,13 @@ export function AiCopilotDock({
         callerId,
       },
     }),
-    headers: () => ({
-      "x-caller-id": callerId,
-    }),
+    headers: () => {
+      const token = getStoredBearerToken();
+      return {
+        "x-caller-id": callerId,
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      };
+    },
     onFinish: () => {
       onAgentTurnComplete();
     },

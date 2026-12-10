@@ -7,13 +7,37 @@ import type {
   StudioState,
 } from "./types";
 
+const TOKEN_STORAGE_KEY = "interview_juggle_bearer_token";
+
+export function getStoredBearerToken(): string {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredBearerToken(token: string): void {
+  try {
+    if (token.trim()) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token.trim());
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage failures
+  }
+}
+
 async function requestJson<T>(url: string, callerId: string, init?: RequestInit): Promise<T> {
   const sep = url.includes("?") ? "&" : "?";
+  const token = getStoredBearerToken();
   const res = await fetch(`${url}${sep}callerId=${encodeURIComponent(callerId)}`, {
     ...init,
     headers: {
       "content-type": "application/json",
       "x-caller-id": callerId,
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(init?.headers ?? {}),
     },
   });

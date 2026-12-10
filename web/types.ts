@@ -171,6 +171,20 @@ export interface WeekSummary {
   pendingApprovals: number;
 }
 
+export interface IntegrationSummary {
+  dbAdapter: string;
+  dbConfigured: boolean;
+  calendarMode: string;
+  calendarConfigured: boolean;
+  slackMode: string;
+  slackConfigured: boolean;
+  llmProvider: string;
+  llmModel: string;
+  llmKeyConfigured: boolean;
+  strictAuth: boolean;
+  personaSwitchAllowed: boolean;
+}
+
 export interface StudioState {
   ok: true;
   clockIso: string;
@@ -187,6 +201,7 @@ export interface StudioState {
   auditLogs: AuditLog[];
   risks: RiskItem[];
   weekSummary: WeekSummary;
+  integrations?: IntegrationSummary;
 }
 
 export interface FreeSlot {

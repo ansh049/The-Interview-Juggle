@@ -16,6 +16,17 @@ const groqRateState: RateLimitState = {
   resetAtMs: 0,
 };
 
+let groqDispatchTail: Promise<void> = Promise.resolve();
+
+function serializeGroqCall<T>(task: () => Promise<T>): Promise<T> {
+  const next = groqDispatchTail.then(task, task);
+  groqDispatchTail = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
 function sleepWithAbort(ms: number, signal?: AbortSignal | null): Promise<void> {
   if (ms <= 0) return Promise.resolve();
   if (signal?.aborted) {
@@ -127,8 +138,8 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
             reasoning_effort?: string;
             messages?: Array<Record<string, unknown>>;
           };
-          if (typeof parsed.max_tokens === "number" && parsed.max_tokens > 4096) {
-            parsed.max_tokens = 4096;
+          if (typeof parsed.max_tokens === "number" && parsed.max_tokens > 2048) {
+            parsed.max_tokens = 2048;
           }
           if ((parsed.model ?? groqModelId).includes("gpt-oss") && !parsed.reasoning_effort) {
             parsed.reasoning_effort = "low";
@@ -148,45 +159,47 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
         }
       }
 
-      // Pace requests proactively when Groq's remaining TPM bucket is below this step's prompt size
-      const now = Date.now();
-      if (
-        groqRateState.remainingTokens !== null &&
-        now < groqRateState.resetAtMs &&
-        groqRateState.remainingTokens < Math.min(estimatedPromptTokens, 6500)
-      ) {
-        const paceMs = Math.min(groqRateState.resetAtMs - now + 400, 62_000);
-        await sleepWithAbort(paceMs, init?.signal);
-      }
-
-      const maxAttempts = 4;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const response = await fetch(url, { ...init, headers, body });
-        updateRateLimitFromHeaders(response.headers);
-
-        if (response.status !== 429 || attempt === maxAttempts - 1) {
-          return response;
+      return serializeGroqCall(async () => {
+        // Pace requests proactively when Groq's remaining TPM bucket is below this step's prompt size
+        const now = Date.now();
+        if (
+          groqRateState.remainingTokens !== null &&
+          now < groqRateState.resetAtMs &&
+          groqRateState.remainingTokens < Math.min(estimatedPromptTokens, 6500)
+        ) {
+          const paceMs = Math.min(groqRateState.resetAtMs - now + 400, 62_000);
+          await sleepWithAbort(paceMs, init?.signal);
         }
 
-        let waitMs =
-          parseDurationToMs(response.headers.get("retry-after")) ??
-          parseDurationToMs(response.headers.get("x-ratelimit-reset-tokens"));
+        const maxAttempts = 4;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const response = await fetch(url, { ...init, headers, body });
+          updateRateLimitFromHeaders(response.headers);
 
-        if (waitMs === null) {
-          try {
-            const errText = await response.clone().text();
-            const match = errText.match(/try again in\s+([0-9.]+(?:ms|s|m))/i);
-            waitMs = parseDurationToMs(match?.[1]);
-          } catch {
-            // ignore clone errors
+          if (response.status !== 429 || attempt === maxAttempts - 1) {
+            return response;
           }
+
+          let waitMs =
+            parseDurationToMs(response.headers.get("retry-after")) ??
+            parseDurationToMs(response.headers.get("x-ratelimit-reset-tokens"));
+
+          if (waitMs === null) {
+            try {
+              const errText = await response.clone().text();
+              const match = errText.match(/try again in\s+([0-9.]+(?:ms|s|m))/i);
+              waitMs = parseDurationToMs(match?.[1]);
+            } catch {
+              // ignore clone errors
+            }
+          }
+
+          const boundedWaitMs = Math.min(Math.max((waitMs ?? 12_000) + 600, 2000), 62_000);
+          await sleepWithAbort(boundedWaitMs, init?.signal);
         }
 
-        const boundedWaitMs = Math.min(Math.max((waitMs ?? 12_000) + 600, 2000), 62_000);
-        await sleepWithAbort(boundedWaitMs, init?.signal);
-      }
-
-      return fetch(url, { ...init, headers, body });
+        return fetch(url, { ...init, headers, body });
+      });
     },
   });
 

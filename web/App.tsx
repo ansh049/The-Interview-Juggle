@@ -10,6 +10,7 @@ import {
   Flame,
   HelpCircle,
   Info,
+  Plug,
   RefreshCw,
   RotateCcw,
   Search,
@@ -17,17 +18,33 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { uiApi } from "./api";
-import { AiCopilotDock } from "./components/AiCopilotDock";
 import { AnimatedNumber, CompletionRing } from "./components/AnimatedNumber";
-import { ApprovalsQueue } from "./components/ApprovalsQueue";
-import { AuditAndSchedules } from "./components/AuditAndSchedules";
-import { FeedbackDebriefStudio } from "./components/FeedbackDebriefStudio";
-import { InterviewDrawer } from "./components/InterviewDrawer";
 import { RiskRadar } from "./components/RiskRadar";
-import { ScheduleTimeline } from "./components/ScheduleTimeline";
 import type { Assignment, Candidate, Interview, Person, RiskItem, Role, StudioState } from "./types";
+
+const AiCopilotDock = lazy(() =>
+  import("./components/AiCopilotDock").then((m) => ({ default: m.AiCopilotDock })),
+);
+const ApprovalsQueue = lazy(() =>
+  import("./components/ApprovalsQueue").then((m) => ({ default: m.ApprovalsQueue })),
+);
+const AuditAndSchedules = lazy(() =>
+  import("./components/AuditAndSchedules").then((m) => ({ default: m.AuditAndSchedules })),
+);
+const ConnectionsModal = lazy(() =>
+  import("./components/ConnectionsModal").then((m) => ({ default: m.ConnectionsModal })),
+);
+const FeedbackDebriefStudio = lazy(() =>
+  import("./components/FeedbackDebriefStudio").then((m) => ({ default: m.FeedbackDebriefStudio })),
+);
+const InterviewDrawer = lazy(() =>
+  import("./components/InterviewDrawer").then((m) => ({ default: m.InterviewDrawer })),
+);
+const ScheduleTimeline = lazy(() =>
+  import("./components/ScheduleTimeline").then((m) => ({ default: m.ScheduleTimeline })),
+);
 
 type TabId = "command" | "timeline" | "approvals" | "feedback" | "schedules";
 
@@ -57,6 +74,7 @@ export function App() {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   const [copilotOpen, setCopilotOpen] = useState(false);
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [showGuide, setShowGuide] = useState(true);
@@ -300,22 +318,38 @@ export function App() {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-              <Users size={14} color="#94a3b8" />
-              <select
-                className="select"
-                style={{ width: "auto", minWidth: "215px", padding: "0.45rem 0.7rem" }}
-                value={callerId}
-                onChange={(e) => setCallerId(e.target.value)}
-                aria-label="Active Persona"
-              >
-                {(state?.people ?? [{ id: "coord-1", name: "Ansh Verma", kind: "coordinator" } as Person]).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.kind})
-                  </option>
-                ))}
-              </select>
-            </div>
+            {state?.integrations?.personaSwitchAllowed !== false ? (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+                <Users size={14} color="#94a3b8" />
+                <select
+                  className="select"
+                  style={{ width: "auto", minWidth: "215px", padding: "0.45rem 0.7rem" }}
+                  value={callerId}
+                  onChange={(e) => setCallerId(e.target.value)}
+                  aria-label="Active Persona"
+                >
+                  {(state?.people ?? [{ id: "coord-1", name: "Ansh Verma", kind: "coordinator" } as Person]).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.kind})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <span className="badge badge-indigo">
+                <Users size={12} /> {state?.caller.name} ({state?.caller.kind})
+              </span>
+            )}
+
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setConnectionsOpen(true)}
+              title="View integration status & auth mode"
+            >
+              <Plug size={14} color="#22d3ee" />
+              {state?.integrations ? `${state.integrations.dbAdapter.toUpperCase()} · ${state.integrations.llmProvider.toUpperCase()}` : "Connections"}
+            </button>
 
             {isCoordinator && (
               <>
@@ -668,11 +702,16 @@ export function App() {
             Loading Interview Juggle Operations Studio...
           </div>
         ) : loadError ? (
-          <div className="glass-panel" style={{ borderRadius: "1rem", padding: "2rem", borderColor: "rgba(244,63,94,0.45)" }}>
-            <h2 className="font-display" style={{ margin: "0 0 0.5rem", color: "#fda4af" }}>
-              Could not reach Eve UI API
-            </h2>
-            <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>{loadError}</p>
+          <div className="glass-panel" style={{ borderRadius: "1rem", padding: "2rem", borderColor: "rgba(244,63,94,0.45)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap" }}>
+            <div>
+              <h2 className="font-display" style={{ margin: "0 0 0.5rem", color: "#fda4af" }}>
+                Could not reach Eve UI API
+              </h2>
+              <p style={{ margin: 0, fontSize: "0.86rem", color: "var(--text-secondary)" }}>{loadError}</p>
+            </div>
+            <button type="button" className="btn btn-cyan" onClick={() => setConnectionsOpen(true)}>
+              <Plug size={14} /> Configure Bearer Token
+            </button>
           </div>
         ) : state ? (
           <AnimatePresence mode="wait">
@@ -801,89 +840,107 @@ export function App() {
                 </div>
               )}
 
-              {activeTab === "timeline" && (
-                <ScheduleTimeline
-                  interviews={state.interviews}
-                  candidatesMap={candidatesMap}
-                  rolesMap={rolesMap}
-                  peopleMap={peopleMap}
-                  assignmentsByIv={assignmentsByIv}
-                  risksByIv={risksByIv}
-                  onSelectInterview={setSelectedInterviewId}
-                />
-              )}
+              <Suspense
+                fallback={
+                  <div className="glass-panel" style={{ borderRadius: "1rem", padding: "2rem", textAlign: "center", color: "var(--text-secondary)" }}>
+                    Loading view...
+                  </div>
+                }
+              >
+                {activeTab === "timeline" && (
+                  <ScheduleTimeline
+                    interviews={state.interviews}
+                    candidatesMap={candidatesMap}
+                    rolesMap={rolesMap}
+                    peopleMap={peopleMap}
+                    assignmentsByIv={assignmentsByIv}
+                    risksByIv={risksByIv}
+                    onSelectInterview={setSelectedInterviewId}
+                  />
+                )}
 
-              {activeTab === "approvals" && (
-                <ApprovalsQueue
-                  approvals={state.approvals}
-                  interviewsMap={interviewsMap}
-                  candidatesMap={candidatesMap}
-                  rolesMap={rolesMap}
-                  peopleMap={peopleMap}
-                  isCoordinator={isCoordinator}
-                  busyKey={busyKey}
-                  onDecide={handleDecideApproval}
-                  onRetryAll={handleRetryApprovals}
-                  onInspectInterview={setSelectedInterviewId}
-                />
-              )}
+                {activeTab === "approvals" && (
+                  <ApprovalsQueue
+                    approvals={state.approvals}
+                    interviewsMap={interviewsMap}
+                    candidatesMap={candidatesMap}
+                    rolesMap={rolesMap}
+                    peopleMap={peopleMap}
+                    isCoordinator={isCoordinator}
+                    busyKey={busyKey}
+                    onDecide={handleDecideApproval}
+                    onRetryAll={handleRetryApprovals}
+                    onInspectInterview={setSelectedInterviewId}
+                  />
+                )}
 
-              {activeTab === "feedback" && (
-                <FeedbackDebriefStudio
-                  callerId={callerId}
-                  interviews={state.interviews}
-                  candidatesMap={candidatesMap}
-                  rolesMap={rolesMap}
-                  peopleMap={peopleMap}
-                  assignmentsByIv={assignmentsByIv}
-                  feedbacks={state.feedbacks}
-                  onRefresh={() => refreshState(true)}
-                  onToast={addToast}
-                  onAskEve={openCopilotWithPrompt}
-                  onSwitchCaller={setCallerId}
-                />
-              )}
+                {activeTab === "feedback" && (
+                  <FeedbackDebriefStudio
+                    callerId={callerId}
+                    interviews={state.interviews}
+                    candidatesMap={candidatesMap}
+                    rolesMap={rolesMap}
+                    peopleMap={peopleMap}
+                    assignmentsByIv={assignmentsByIv}
+                    feedbacks={state.feedbacks}
+                    onRefresh={() => refreshState(true)}
+                    onToast={addToast}
+                    onAskEve={openCopilotWithPrompt}
+                    onSwitchCaller={setCallerId}
+                  />
+                )}
 
-              {activeTab === "schedules" && (
-                <AuditAndSchedules
-                  callerId={callerId}
-                  isCoordinator={isCoordinator}
-                  auditLogs={state.auditLogs}
-                  reminders={state.reminders}
-                  peopleMap={peopleMap}
-                  onRefresh={() => refreshState(true)}
-                  onToast={addToast}
-                />
-              )}
+                {activeTab === "schedules" && (
+                  <AuditAndSchedules
+                    callerId={callerId}
+                    isCoordinator={isCoordinator}
+                    auditLogs={state.auditLogs}
+                    reminders={state.reminders}
+                    peopleMap={peopleMap}
+                    onRefresh={() => refreshState(true)}
+                    onToast={addToast}
+                  />
+                )}
+              </Suspense>
             </motion.main>
           </AnimatePresence>
         ) : null}
       </div>
 
-      {/* Interview Inspector Slide-Over Drawer */}
-      <InterviewDrawer
-        interview={selectedInterview}
-        callerId={callerId}
-        isCoordinator={isCoordinator}
-        candidate={selectedInterview ? candidatesMap.get(selectedInterview.candidateId) : undefined}
-        role={selectedInterview ? rolesMap.get(selectedInterview.roleId) : undefined}
-        assignments={selectedInterview ? assignmentsByIv.get(selectedInterview.id) ?? [] : []}
-        peopleMap={peopleMap}
-        onClose={() => setSelectedInterviewId(null)}
-        onRefresh={() => refreshState(true)}
-        onToast={addToast}
-        onAskEve={openCopilotWithPrompt}
-      />
+      <Suspense fallback={null}>
+        {/* Interview Inspector Slide-Over Drawer */}
+        <InterviewDrawer
+          interview={selectedInterview}
+          callerId={callerId}
+          isCoordinator={isCoordinator}
+          candidate={selectedInterview ? candidatesMap.get(selectedInterview.candidateId) : undefined}
+          role={selectedInterview ? rolesMap.get(selectedInterview.roleId) : undefined}
+          assignments={selectedInterview ? assignmentsByIv.get(selectedInterview.id) ?? [] : []}
+          peopleMap={peopleMap}
+          onClose={() => setSelectedInterviewId(null)}
+          onRefresh={() => refreshState(true)}
+          onToast={addToast}
+          onAskEve={openCopilotWithPrompt}
+        />
 
-      {/* Live Streaming AI Copilot Dock */}
-      <AiCopilotDock
-        open={copilotOpen}
-        callerId={callerId}
-        queuedPrompt={queuedPrompt}
-        onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
-        onClose={() => setCopilotOpen(false)}
-        onAgentTurnComplete={() => void refreshState(true)}
-      />
+        {/* Live Streaming AI Copilot Dock */}
+        <AiCopilotDock
+          open={copilotOpen}
+          callerId={callerId}
+          queuedPrompt={queuedPrompt}
+          onConsumeQueuedPrompt={() => setQueuedPrompt(null)}
+          onClose={() => setCopilotOpen(false)}
+          onAgentTurnComplete={() => void refreshState(true)}
+        />
+
+        {/* System Connections & Auth Status Modal */}
+        <ConnectionsModal
+          open={connectionsOpen}
+          integrations={state?.integrations}
+          onClose={() => setConnectionsOpen(false)}
+          onTokenSaved={() => void refreshState()}
+        />
+      </Suspense>
 
       {/* Animated Toast Notifications */}
       <div

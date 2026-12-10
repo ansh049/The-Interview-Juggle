@@ -12,21 +12,64 @@ import {
   runHourlyRiskScan,
   runWeeklySummary,
 } from "../../src/services/schedule-service.js";
+import { resolveGroqModelId } from "../lib/model-config.js";
 import { getCoordinatorService } from "../lib/runtime.js";
 
+function isStrictUiAuthEnabled(): boolean {
+  return process.env.NODE_ENV === "production" || process.env.UI_STRICT_AUTH === "1";
+}
+
+function isPersonaSwitchAllowed(): boolean {
+  if (process.env.UI_ALLOW_PERSONA_SWITCH === "0") return false;
+  if (!isStrictUiAuthEnabled()) return true;
+  return process.env.UI_ALLOW_PERSONA_SWITCH === "1";
+}
+
+function getUiIntegrationSummary() {
+  const dbAdapter = (process.env.DB_ADAPTER ?? "sqlite").trim().toLowerCase();
+  const calendarMode = (process.env.CALENDAR_MODE ?? "mock").trim().toLowerCase();
+  const slackMode = (process.env.SLACK_MODE ?? "mock").trim().toLowerCase();
+  const groqKeyConfigured = Boolean(
+    process.env.GROQ_API_KEY?.trim() || process.env.AI_GATEWAY_API_KEY?.trim()?.startsWith("gsk_"),
+  );
+  return {
+    dbAdapter,
+    dbConfigured: dbAdapter === "mongodb" ? Boolean(process.env.MONGODB_URI?.trim()) : true,
+    calendarMode,
+    calendarConfigured: calendarMode === "real" ? Boolean(process.env.GOOGLE_CALENDAR_OAUTH_TOKEN?.trim()) : true,
+    slackMode,
+    slackConfigured: slackMode === "real" ? Boolean(process.env.SLACK_BOT_TOKEN?.trim() && process.env.SLACK_SIGNING_SECRET?.trim()) : true,
+    llmProvider: process.env.EVE_MOCK_MODEL === "1" ? "mock" : "groq",
+    llmModel: resolveGroqModelId(),
+    llmKeyConfigured: process.env.EVE_MOCK_MODEL === "1" ? true : groqKeyConfigured,
+    strictAuth: isStrictUiAuthEnabled(),
+    personaSwitchAllowed: isPersonaSwitchAllowed(),
+  };
+}
+
 function resolveCallerId(request: Request): string {
+  const strictAuth = isStrictUiAuthEnabled();
+  const configuredToken = process.env.EVE_HTTP_BEARER_TOKEN?.trim();
+  const authHeader = request.headers.get("authorization")?.trim() ?? "";
+  const presented = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+
+  if (strictAuth) {
+    if (!configuredToken || presented !== configuredToken) {
+      throw new DomainError("UNAUTHORIZED", "Valid bearer token required.");
+    }
+  } else if (presented && configuredToken && presented !== configuredToken) {
+    throw new DomainError("UNAUTHORIZED", "Invalid bearer token.");
+  }
+
+  const fixedCaller = process.env.EVE_AUTH_DEFAULT_CALLER_ID?.trim() || process.env.EVE_DEV_CALLER_ID?.trim() || "coord-1";
+  if (!isPersonaSwitchAllowed()) {
+    return fixedCaller;
+  }
+
   const url = new URL(request.url);
   const fromQuery = url.searchParams.get("callerId")?.trim();
   const fromHeader = request.headers.get("x-caller-id")?.trim();
-  const configuredToken = process.env.EVE_HTTP_BEARER_TOKEN?.trim();
-  if (configuredToken && process.env.NODE_ENV === "production") {
-    const authHeader = request.headers.get("authorization")?.trim() ?? "";
-    const presented = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    if (presented !== configuredToken) {
-      throw new DomainError("UNAUTHORIZED", "Valid bearer token required.");
-    }
-  }
-  return fromQuery || fromHeader || process.env.EVE_DEV_CALLER_ID?.trim() || "coord-1";
+  return fromQuery || fromHeader || fixedCaller;
 }
 
 function errorResponse(err: unknown): Response {
@@ -193,6 +236,7 @@ export default defineChannel({
           auditLogs: caller.kind === "coordinator" ? auditLogs.slice().reverse().slice(0, 60) : [],
           risks: conflicts.risks,
           weekSummary,
+          integrations: getUiIntegrationSummary(),
         });
       } catch (err) {
         return errorResponse(err);
