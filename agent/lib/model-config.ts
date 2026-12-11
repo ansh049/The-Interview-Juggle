@@ -16,15 +16,72 @@ const groqRateState: RateLimitState = {
   resetAtMs: 0,
 };
 
-let groqDispatchTail: Promise<void> = Promise.resolve();
+interface GroqWaiter {
+  resolve: (release: () => void) => void;
+  reject: (error: unknown) => void;
+  signal?: AbortSignal | null;
+  onAbort?: () => void;
+}
 
-function serializeGroqCall<T>(task: () => Promise<T>): Promise<T> {
-  const next = groqDispatchTail.then(task, task);
-  groqDispatchTail = next.then(
-    () => undefined,
-    () => undefined,
-  );
-  return next;
+let activeGroqCalls = 0;
+const groqWaiters: GroqWaiter[] = [];
+
+function resolveMaxConcurrentGroqCalls(): number {
+  const raw = Number(process.env.GROQ_MAX_CONCURRENT_REQUESTS ?? "2");
+  return Number.isFinite(raw) ? Math.max(1, Math.min(4, Math.floor(raw))) : 2;
+}
+
+function acquireGroqSlot(signal?: AbortSignal | null): Promise<() => void> {
+  if (signal?.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+
+  if (activeGroqCalls < resolveMaxConcurrentGroqCalls() && groqWaiters.length === 0) {
+    activeGroqCalls += 1;
+    return Promise.resolve(createGroqRelease());
+  }
+
+  return new Promise((resolve, reject) => {
+    const waiter: GroqWaiter = { resolve, reject, signal };
+    if (signal) {
+      waiter.onAbort = () => {
+        const index = groqWaiters.indexOf(waiter);
+        if (index >= 0) groqWaiters.splice(index, 1);
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+      signal.addEventListener("abort", waiter.onAbort, { once: true });
+    }
+    groqWaiters.push(waiter);
+  });
+}
+
+function createGroqRelease(): () => void {
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    while (groqWaiters.length > 0) {
+      const next = groqWaiters.shift()!;
+      if (next.signal?.aborted) {
+        next.signal.removeEventListener("abort", next.onAbort!);
+        next.reject(new DOMException("Aborted", "AbortError"));
+        continue;
+      }
+      next.signal?.removeEventListener("abort", next.onAbort!);
+      next.resolve(createGroqRelease());
+      return;
+    }
+    activeGroqCalls -= 1;
+  };
+}
+
+async function withGroqSlot<T>(task: () => Promise<T>, signal?: AbortSignal | null): Promise<T> {
+  const release = await acquireGroqSlot(signal);
+  try {
+    return await task();
+  } finally {
+    release();
+  }
 }
 
 function sleepWithAbort(ms: number, signal?: AbortSignal | null): Promise<void> {
@@ -159,7 +216,7 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
         }
       }
 
-      return serializeGroqCall(async () => {
+      return withGroqSlot(async () => {
         // Pace requests proactively when Groq's remaining TPM bucket is below this step's prompt size
         const now = Date.now();
         if (
@@ -199,7 +256,7 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
         }
 
         return fetch(url, { ...init, headers, body });
-      });
+      }, init?.signal);
     },
   });
 

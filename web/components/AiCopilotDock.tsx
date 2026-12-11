@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getStoredBearerToken } from "../api";
+import { AssistantMarkdown } from "./AssistantMarkdown";
 
 interface AiCopilotDockProps {
   open: boolean;
@@ -227,8 +228,12 @@ export function AiCopilotDock({
                 {m.parts.map((part, idx) => {
                   if (part.type === "text") {
                     return (
-                      <div key={part.id ?? idx} style={{ whiteSpace: "pre-wrap" }}>
-                        {part.text}
+                      <div key={part.id ?? idx}>
+                        {m.role === "assistant" ? (
+                          <AssistantMarkdown text={part.text} />
+                        ) : (
+                          <div style={{ whiteSpace: "pre-wrap" }}>{part.text}</div>
+                        )}
                       </div>
                     );
                   }

@@ -53,9 +53,12 @@ cp .env.example .env
 ```
 Set:
 - `AI_GATEWAY_API_KEY` (or `EVE_MOCK_MODEL=1` for offline deterministic demo/testing)
+- `GROQ_MAX_CONCURRENT_REQUESTS=2` to let independent Groq requests overlap (set to `1` if your account returns frequent rate limits; supported range is 1–4)
 - `DB_ADAPTER=sqlite` for local offline runs, or `DB_ADAPTER=mongodb` with `MONGODB_URI` & `MONGODB_DB_NAME`
 - `SLACK_MODE=mock` (or `SLACK_MODE=real` + `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_COORDINATOR_CHANNEL_ID`)
 - `CALENDAR_MODE=mock` (or `CALENDAR_MODE=real` + `GOOGLE_CALENDAR_OAUTH_TOKEN`)
+
+The coordinator is instructed to keep replies brief and structured. The UI renders common Markdown formatting in assistant replies. Groq requests use a small configurable concurrency limit so independent work does not wait behind one global request queue; rate-limit responses are still retried with bounded backoff.
 
 ### Enabling live Slack and Google Calendar
 
