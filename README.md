@@ -57,6 +57,23 @@ Set:
 - `SLACK_MODE=mock` (or `SLACK_MODE=real` + `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_COORDINATOR_CHANNEL_ID`)
 - `CALENDAR_MODE=mock` (or `CALENDAR_MODE=real` + `GOOGLE_CALENDAR_OAUTH_TOKEN`)
 
+### Enabling live Slack and Google Calendar
+
+Keep the modes set to `mock` until the corresponding account setup is complete. For live Slack:
+
+1. Create/install a Slack app in the target workspace and grant its bot `chat:write` scope. Add the bot to the coordinator channel.
+2. Copy the bot user OAuth token, app signing secret, and coordinator channel ID into `.env` as `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and `SLACK_COORDINATOR_CHANNEL_ID`.
+3. To receive Slack mentions and DMs, enable the Slack Events API, subscribe to `app_mention` and `message.im`, and point its request URL at the deployed `slack` channel endpoint. Slack must be able to reach that URL.
+4. Set `SLACK_MODE=real`.
+
+For live Google Calendar:
+
+1. Enable the Google Calendar API and create an OAuth access token with the `https://www.googleapis.com/auth/calendar.events` scope for the account that owns or can edit the target calendar.
+2. Set `CALENDAR_MODE=real`, put the access token in `GOOGLE_CALENDAR_OAUTH_TOKEN`, and set `GOOGLE_CALENDAR_ID` to `primary` or the target calendar's ID.
+3. This app consumes an access token; it does not run an OAuth login or refresh-token flow. Replace the token after it expires.
+
+Verify the setup with `pnpm exec tsx scripts/verify-connections.ts`. In real mode this sends a test message to the configured Slack channel and reads the next seven days of Google Calendar events. It does not create or update calendar events. Do not run `pnpm run demo` with live credentials unless you want the demo flow to post messages and perform its approved calendar actions against the connected services.
+
 ### 2. One-Command Demo (Reset + End-to-End Flow)
 ```bash
 pnpm run demo

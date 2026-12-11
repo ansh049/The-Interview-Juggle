@@ -10,7 +10,14 @@ async function main(): Promise<void> {
   console.log(`Calendar mode: ${calendarMode}`);
 
   if (slackMode === "real") {
-    const channel = process.env.SLACK_COORDINATOR_CHANNEL_ID;
+    const channel = process.env.SLACK_COORDINATOR_CHANNEL_ID?.trim();
+    const signingSecret = process.env.SLACK_SIGNING_SECRET?.trim();
+    if (!process.env.SLACK_BOT_TOKEN?.trim()) {
+      throw new Error("SLACK_MODE=real requires SLACK_BOT_TOKEN.");
+    }
+    if (!signingSecret) {
+      throw new Error("SLACK_MODE=real requires SLACK_SIGNING_SECRET for inbound Slack request verification.");
+    }
     if (!channel) {
       throw new Error("SLACK_MODE=real requires SLACK_COORDINATOR_CHANNEL_ID.");
     }
