@@ -3,7 +3,7 @@ import { Activity, Bell, CheckCircle2, Code2, Play, Sparkles } from "lucide-reac
 import { useState } from "react";
 import { uiApi } from "../api";
 import type { AuditLog, Person, Reminder, RiskItem } from "../types";
-import { formatShortDateTime, personName } from "../utils/humanize";
+import { formatShortDateTime, humanizeIdsInText, personName } from "../utils/humanize";
 
 interface AuditAndSchedulesProps {
   callerId: string;
@@ -195,34 +195,23 @@ export function AuditAndSchedules({
             </div>
 
             {showRawOutput ? (
-              <pre
-                className="font-mono"
-                style={{
-                  margin: "0.65rem 0 0",
-                  padding: "0.7rem",
-                  borderRadius: "0.65rem",
-                  background: "rgba(5, 8, 15, 0.85)",
-                  fontSize: "0.72rem",
-                  maxHeight: "230px",
-                  overflow: "auto",
-                }}
-              >
+              <pre className="code-block" style={{ marginTop: "0.65rem", maxHeight: "230px" }}>
                 {JSON.stringify(lastOutput.payload, null, 2)}
               </pre>
             ) : (
-              <div style={{ marginTop: "0.65rem", display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.8rem" }}>
+              <div style={{ marginTop: "0.65rem", display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.82rem" }}>
                 {Array.isArray(lastOutput.payload.risks) && (
                   <div>
                     <div style={{ color: "var(--text-secondary)", marginBottom: "0.35rem" }}>
                       Detected <strong>{(lastOutput.payload.risks as RiskItem[]).length}</strong> weekly risks:
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
                       {(lastOutput.payload.risks as RiskItem[]).map((r) => (
-                        <div key={r.id} style={{ padding: "0.42rem 0.6rem", borderRadius: "0.5rem", background: "rgba(7,10,18,0.65)" }}>
-                          <span className={`badge ${r.severity === "high" ? "badge-high" : "badge-medium"}`} style={{ marginRight: "0.4rem" }}>
+                        <div key={r.id} className="sub-card" style={{ padding: "0.48rem 0.65rem" }}>
+                          <span className={`badge ${r.severity === "high" ? "badge-high" : "badge-medium"}`} style={{ marginRight: "0.45rem" }}>
                             {r.severity}
                           </span>
-                          {r.summary}
+                          {humanizeIdsInText(r.summary, peopleMap)}
                         </div>
                       ))}
                     </div>
@@ -245,7 +234,7 @@ export function AuditAndSchedules({
                 )}
 
                 {typeof lastOutput.payload.summaryText === "string" && (
-                  <div style={{ whiteSpace: "pre-wrap", padding: "0.55rem 0.7rem", borderRadius: "0.55rem", background: "rgba(7,10,18,0.65)", lineHeight: 1.5 }}>
+                  <div className="sub-card" style={{ whiteSpace: "pre-wrap", padding: "0.65rem 0.78rem", lineHeight: 1.55 }}>
                     {lastOutput.payload.summaryText}
                   </div>
                 )}
@@ -345,18 +334,7 @@ export function AuditAndSchedules({
                         exit={{ opacity: 0, height: 0 }}
                         style={{ overflow: "hidden", marginTop: "0.5rem" }}
                       >
-                        <pre
-                          className="font-mono"
-                          style={{
-                            margin: 0,
-                            padding: "0.6rem",
-                            borderRadius: "0.55rem",
-                            background: "rgba(5, 8, 15, 0.85)",
-                            fontSize: "0.7rem",
-                            color: "#94a3b8",
-                            overflowX: "auto",
-                          }}
-                        >
+                        <pre className="code-block" style={{ fontSize: "0.71rem" }}>
                           {JSON.stringify({ before: log.before, after: log.after }, null, 2)}
                         </pre>
                       </motion.div>

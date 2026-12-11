@@ -220,9 +220,9 @@ export function InterviewDrawer({
               <div style={{ marginTop: "0.25rem" }}>
                 <strong>Meeting Link:</strong>{" "}
                 {interview.meetingLink ? (
-                  <span className="font-mono" style={{ color: "#6ee7b7" }}>{interview.meetingLink}</span>
+                  <span className="font-mono" style={{ color: "var(--tone-emerald-text)", fontWeight: 600 }}>{interview.meetingLink}</span>
                 ) : (
-                  <span style={{ color: "#fcd34d" }}>Missing</span>
+                  <span style={{ color: "var(--tone-amber-text)", fontWeight: 600 }}>Missing</span>
                 )}
               </div>
             </div>
@@ -239,14 +239,13 @@ export function InterviewDrawer({
                   return (
                     <div
                       key={a.id}
+                      className="sub-card"
                       style={{
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
                         gap: "0.5rem",
-                        padding: "0.45rem 0.6rem",
-                        borderRadius: "0.6rem",
-                        background: "rgba(9, 13, 22, 0.65)",
+                        padding: "0.52rem 0.68rem",
                       }}
                     >
                       <div>
@@ -317,14 +316,13 @@ export function InterviewDrawer({
                       return (
                         <div
                           key={b.person.id}
+                          className="sub-card"
                           style={{
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
                             gap: "0.5rem",
-                            padding: "0.5rem 0.65rem",
-                            borderRadius: "0.6rem",
-                            background: "rgba(9, 13, 22, 0.65)",
+                            padding: "0.55rem 0.7rem",
                           }}
                         >
                           <div>
@@ -385,14 +383,13 @@ export function InterviewDrawer({
                     {slots.slice(0, 5).map((slot) => (
                       <div
                         key={slot.start}
+                        className="sub-card"
                         style={{
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
                           gap: "0.5rem",
-                          padding: "0.5rem 0.65rem",
-                          borderRadius: "0.6rem",
-                          background: "rgba(9, 13, 22, 0.65)",
+                          padding: "0.55rem 0.7rem",
                         }}
                       >
                         <div className="font-mono" style={{ fontSize: "0.74rem" }}>

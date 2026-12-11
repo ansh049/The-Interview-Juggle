@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, Calendar, CheckCircle2, Clock, Link2, Video } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Assignment, Candidate, Interview, Person, RiskItem, Role } from "../types";
+import { avatarGradient, personInitials } from "../utils/humanize";
 
 interface ScheduleTimelineProps {
   interviews: Interview[];
@@ -201,7 +202,7 @@ export function ScheduleTimeline({
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
-                        <span className="font-mono" style={{ fontSize: "0.72rem", color: "#67e8f9", fontWeight: 600 }}>
+                        <span className="font-mono" style={{ fontSize: "0.74rem", color: "var(--brand-primary)", fontWeight: 700 }}>
                           {iv.id} · v{iv.version}
                         </span>
                         <span
@@ -217,29 +218,36 @@ export function ScheduleTimeline({
                         </span>
                       </div>
 
-                      <div style={{ fontWeight: 700, fontSize: "0.86rem", marginTop: "0.4rem" }}>
-                        {cand?.name ?? iv.candidateId}
-                      </div>
-                      <div style={{ fontSize: "0.74rem", color: "var(--text-secondary)", marginTop: "0.12rem" }}>
-                        {role?.title ?? iv.roleId} · {iv.round}
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.48rem" }}>
+                        <span className="avatar-chip" style={{ background: avatarGradient(cand?.name ?? iv.candidateId) }}>
+                          {personInitials(cand?.name ?? iv.candidateId)}
+                        </span>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>
+                            {cand?.name ?? iv.candidateId}
+                          </div>
+                          <div style={{ fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                            {role?.title ?? iv.roleId} · {iv.round}
+                          </div>
+                        </div>
                       </div>
 
                       <div
                         style={{
                           display: "flex",
                           alignItems: "center",
-                          gap: "0.4rem",
-                          marginTop: "0.48rem",
-                          fontSize: "0.73rem",
+                          gap: "0.45rem",
+                          marginTop: "0.52rem",
+                          fontSize: "0.76rem",
                           color: "var(--text-secondary)",
                         }}
                       >
-                        <Clock size={12} />
-                        <span className="font-mono">{timePart} IST</span>
+                        <Clock size={13} color="var(--brand-secondary)" />
+                        <span className="font-mono" style={{ fontWeight: 600 }}>{timePart} IST</span>
                         {iv.meetingLink ? (
-                          <Video size={12} color="#10b981" />
+                          <Video size={13} color="#059669" />
                         ) : (
-                          <Link2 size={12} color="#f59e0b" />
+                          <Link2 size={13} color="#d97706" />
                         )}
                       </div>
 
@@ -267,9 +275,9 @@ export function ScheduleTimeline({
                             alignItems: "center",
                             gap: "0.35rem",
                             marginTop: "0.48rem",
-                            fontSize: "0.72rem",
-                            color: hasHighRisk ? "#fda4af" : "#fcd34d",
-                            fontWeight: 600,
+                            fontSize: "0.74rem",
+                            color: hasHighRisk ? "var(--tone-rose-text)" : "var(--tone-amber-text)",
+                            fontWeight: 700,
                           }}
                         >
                           <AlertCircle size={13} />
@@ -283,8 +291,9 @@ export function ScheduleTimeline({
                             alignItems: "center",
                             gap: "0.35rem",
                             marginTop: "0.48rem",
-                            fontSize: "0.72rem",
-                            color: "#6ee7b7",
+                            fontSize: "0.74rem",
+                            color: "var(--tone-emerald-text)",
+                            fontWeight: 600,
                           }}
                         >
                           <CheckCircle2 size={13} />

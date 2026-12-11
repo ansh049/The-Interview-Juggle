@@ -550,7 +550,7 @@ export function FeedbackDebriefStudio({
           </div>
 
           {debriefError && (
-            <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem", borderColor: "rgba(244,63,94,0.4)", fontSize: "0.82rem", color: "#fda4af", marginBottom: "0.8rem" }}>
+            <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem", borderColor: "var(--tone-rose-border)", fontSize: "0.83rem", color: "var(--tone-rose-text)", marginBottom: "0.8rem" }}>
               {debriefError}
             </div>
           )}
@@ -642,7 +642,7 @@ export function FeedbackDebriefStudio({
                 </div>
 
                 {debrief.insufficientEvidenceNote && (
-                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(245,158,11,0.4)", fontSize: "0.8rem", color: "#fcd34d" }}>
+                  <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "var(--tone-amber-border)", fontSize: "0.82rem", color: "var(--tone-amber-text)" }}>
                     <strong>Heads up:</strong> {debrief.insufficientEvidenceNote}
                     {missing.length > 0 && (
                       <div style={{ marginTop: "0.25rem", color: "var(--text-secondary)" }}>
@@ -659,21 +659,21 @@ export function FeedbackDebriefStudio({
 
                 {((debrief.agreements?.length ?? 0) > 0 || (debrief.disagreements?.length ?? 0) > 0) && (
                   <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem", display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-                    <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "#67e8f9" }}>
+                    <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--tone-cyan-text)" }}>
                       Source-Cited Alignment & Divergences
                     </div>
                     {(debrief.agreements ?? []).map((a, idx) => (
-                      <div key={`ag-${idx}`} style={{ fontSize: "0.79rem", color: "#6ee7b7" }}>
+                      <div key={`ag-${idx}`} style={{ fontSize: "0.82rem", color: "var(--tone-emerald-text)", fontWeight: 500 }}>
                         • {a.text}{" "}
-                        <span className="font-mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                        <span className="font-mono" style={{ fontSize: "0.71rem", color: "var(--text-muted)" }}>
                           [{a.sourceFeedbackIds.join(", ")}]
                         </span>
                       </div>
                     ))}
                     {(debrief.disagreements ?? []).map((d, idx) => (
-                      <div key={`dis-${idx}`} style={{ fontSize: "0.79rem", color: "#fcd34d" }}>
+                      <div key={`dis-${idx}`} style={{ fontSize: "0.82rem", color: "var(--tone-amber-text)", fontWeight: 500 }}>
                         • {d.text}{" "}
-                        <span className="font-mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                        <span className="font-mono" style={{ fontSize: "0.71rem", color: "var(--text-muted)" }}>
                           [{d.sourceFeedbackIds.join(", ")}]
                         </span>
                       </div>
@@ -703,13 +703,13 @@ export function FeedbackDebriefStudio({
                           style={{
                             height: "100%",
                             borderRadius: 999,
-                            background: "linear-gradient(90deg, #22d3ee, #10b981)",
+                            background: "linear-gradient(90deg, #4f46e5, #0d9488)",
                           }}
                         />
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.6rem" }}>
                         {row.entries.map((e) => (
-                          <div key={`${e.panelistId}-${e.feedbackId}`} style={{ fontSize: "0.78rem", color: "var(--text-secondary)", borderLeft: "2px solid rgba(34,211,238,0.4)", paddingLeft: "0.55rem" }}>
+                          <div key={`${e.panelistId}-${e.feedbackId}`} style={{ fontSize: "0.81rem", color: "var(--text-secondary)", borderLeft: "3px solid var(--brand-primary)", paddingLeft: "0.65rem" }}>
                             <strong style={{ color: "var(--text-primary)" }}>{e.panelistName} ({e.score}/4):</strong> "{e.evidence}"{" "}
                             <span className="font-mono" style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>
                               [{e.feedbackId}]
@@ -723,30 +723,30 @@ export function FeedbackDebriefStudio({
 
                 {(citedStrengths.length > 0 || citedConcerns.length > 0) && (
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.65rem" }}>
-                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(16,185,129,0.28)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#6ee7b7", marginBottom: "0.4rem" }}>
+                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "var(--tone-emerald-border)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 700, color: "var(--tone-emerald-text)", marginBottom: "0.4rem" }}>
                         <ThumbsUp size={13} /> Cited Strengths
                       </div>
                       {citedStrengths.length === 0 ? (
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>None recorded.</div>
+                        <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>None recorded.</div>
                       ) : (
                         citedStrengths.map((s, i) => (
-                          <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
-                            <strong>{s.panelistName}:</strong> {s.text}
+                          <div key={i} style={{ fontSize: "0.79rem", color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
+                            <strong style={{ color: "var(--text-primary)" }}>{s.panelistName}:</strong> {s.text}
                           </div>
                         ))
                       )}
                     </div>
-                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "rgba(245,158,11,0.28)" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.76rem", fontWeight: 700, color: "#fcd34d", marginBottom: "0.4rem" }}>
+                    <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.75rem", borderColor: "var(--tone-amber-border)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.8rem", fontWeight: 700, color: "var(--tone-amber-text)", marginBottom: "0.4rem" }}>
                         <ThumbsDown size={13} /> Cited Concerns
                       </div>
                       {citedConcerns.length === 0 ? (
-                        <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>None recorded.</div>
+                        <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>None recorded.</div>
                       ) : (
                         citedConcerns.map((c, i) => (
-                          <div key={i} style={{ fontSize: "0.76rem", color: "var(--text-secondary)", marginBottom: "0.28rem" }}>
-                            <strong>{c.panelistName}:</strong> {c.text}
+                          <div key={i} style={{ fontSize: "0.79rem", color: "var(--text-secondary)", marginBottom: "0.3rem" }}>
+                            <strong style={{ color: "var(--text-primary)" }}>{c.panelistName}:</strong> {c.text}
                           </div>
                         ))
                       )}
@@ -754,9 +754,9 @@ export function FeedbackDebriefStudio({
                   </div>
                 )}
 
-                <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.8rem", borderColor: "rgba(129,140,248,0.35)" }}>
-                  <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#c7d2fe" }}>Human Decision Boundary</div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
+                <div className="glass-card" style={{ borderRadius: "0.8rem", padding: "0.85rem", borderColor: "var(--tone-indigo-border)" }}>
+                  <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--tone-indigo-text)" }}>Human Decision Boundary</div>
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginTop: "0.25rem" }}>
                     All claims above cite verified feedback IDs without auto-ranking candidates or generating an automated hire/no-hire verdict.
                   </div>
                 </div>

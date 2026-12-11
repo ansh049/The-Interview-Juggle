@@ -194,12 +194,30 @@ export function buildSeedFixture(clock: Clock = new FixedClock(DEFAULT_DEMO_CLOC
     },
   ];
 
+  const candidateNames = [
+    "Aarav Kapoor",
+    "Sneha Rao",
+    "Riya Sen",
+    "Kabir Malhotra",
+    "Ishaan Gupta",
+    "Ananya Bose",
+    "Devansh Shah",
+    "Karan Nair",
+    "Mehek Verma",
+    "Nikhil Menon",
+    "Pooja Kulkarni",
+    "Samarth Jain",
+    "Tara Krishnan",
+    "Utkarsh Sharma",
+    "Zoya Khan",
+  ];
+
   const candidates: Candidate[] = Array.from({ length: 15 }, (_, idx) => {
     const num = String(idx + 1).padStart(2, "0");
     const roleId = roles[idx % roles.length]!.id;
     return {
       id: `cand-${num}`,
-      name: `Candidate ${num}`,
+      name: candidateNames[idx] ?? `Candidate ${num}`,
       email: `candidate.${num}@example.test`,
       roleId,
       stage: idx < 3 ? "decision" : "interviewing",

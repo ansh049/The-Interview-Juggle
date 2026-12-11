@@ -19,6 +19,43 @@ export function personInitials(name: string): string {
   return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
 }
 
+const AVATAR_GRADIENTS = [
+  "linear-gradient(135deg, #4f46e5, #7c3aed)",
+  "linear-gradient(135deg, #0d9488, #0284c7)",
+  "linear-gradient(135deg, #d97706, #ea580c)",
+  "linear-gradient(135deg, #e11d48, #db2777)",
+  "linear-gradient(135deg, #2563eb, #06b6d4)",
+  "linear-gradient(135deg, #059669, #10b981)",
+];
+
+export function avatarGradient(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_GRADIENTS[hash % AVATAR_GRADIENTS.length]!;
+}
+
+export function humanizeIdsInText(
+  text: string,
+  peopleMap: Map<string, Person>,
+  interviewsMap?: Map<string, Interview>,
+  candidatesMap?: Map<string, Candidate>,
+): string {
+  let out = text.replace(/\b(coord-\d+|hm-\d+|pan-\d+)\b/g, (id) => {
+    return peopleMap.get(id)?.name ?? id;
+  });
+  if (interviewsMap && candidatesMap) {
+    out = out.replace(/\b(int-[a-z0-9-]+)\b/gi, (ivId) => {
+      const iv = interviewsMap.get(ivId);
+      if (!iv) return ivId;
+      const cand = candidatesMap.get(iv.candidateId)?.name;
+      return cand ? `${cand}'s ${iv.round} (${ivId})` : ivId;
+    });
+  }
+  return out;
+}
+
 export const ACTION_META: Record<
   ApprovalAction,
   { title: string; subtitle: string; badgeClass: string }

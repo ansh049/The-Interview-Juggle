@@ -117,29 +117,29 @@ export function AiCopilotDock({
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              background: "rgba(10, 15, 26, 0.85)",
+              background: "var(--bg-subtle)",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
               <div
                 style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: "0.65rem",
-                  background: "linear-gradient(135deg, rgba(34,211,238,0.22), rgba(245,158,11,0.22))",
-                  border: "1px solid rgba(34,211,238,0.4)",
+                  width: 32,
+                  height: 32,
+                  borderRadius: "0.7rem",
+                  background: "linear-gradient(135deg, #4f46e5, #0d9488)",
                   display: "grid",
                   placeItems: "center",
+                  color: "#ffffff",
                 }}
               >
-                <Bot size={16} color="#67e8f9" />
+                <Bot size={17} />
               </div>
               <div>
-                <div className="font-display" style={{ fontWeight: 700, fontSize: "0.92rem" }}>
+                <div className="font-display" style={{ fontWeight: 700, fontSize: "0.95rem" }}>
                   Eve Coordinator Copilot
                 </div>
-                <div style={{ fontSize: "0.7rem", color: isRunning ? "#67e8f9" : "var(--text-secondary)" }}>
-                  {isRunning ? "Streaming reasoning & tools..." : "Groq openai/gpt-oss-20b · Ready"}
+                <div style={{ fontSize: "0.73rem", color: isRunning ? "var(--brand-primary)" : "var(--text-secondary)", fontWeight: isRunning ? 600 : 400 }}>
+                  {isRunning ? "Thinking & running tools..." : "Groq openai/gpt-oss-20b · Ready"}
                 </div>
               </div>
             </div>
@@ -209,14 +209,15 @@ export function AiCopilotDock({
                   alignSelf: m.role === "user" ? "flex-end" : "stretch",
                   maxWidth: m.role === "user" ? "88%" : "100%",
                   borderRadius: "0.85rem",
-                  padding: "0.68rem 0.85rem",
+                  padding: "0.72rem 0.9rem",
                   background:
                     m.role === "user"
-                      ? "linear-gradient(135deg, rgba(245,158,11,0.2), rgba(234,88,12,0.16))"
-                      : "rgba(15, 22, 36, 0.88)",
-                  border: `1px solid ${m.role === "user" ? "rgba(245,158,11,0.38)" : "var(--border-subtle)"}`,
-                  fontSize: "0.82rem",
-                  lineHeight: 1.5,
+                      ? "var(--tone-indigo-bg)"
+                      : "var(--bg-card)",
+                  border: `1px solid ${m.role === "user" ? "var(--tone-indigo-border)" : "var(--border-subtle)"}`,
+                  color: "var(--text-primary)",
+                  fontSize: "0.84rem",
+                  lineHeight: 1.55,
                 }}
               >
                 <div className="font-mono" style={{ fontSize: "0.66rem", color: "var(--text-muted)", marginBottom: "0.25rem" }}>
@@ -235,13 +236,11 @@ export function AiCopilotDock({
                     return (
                       <div
                         key={part.callId}
+                        className="sub-card"
                         style={{
                           margin: "0.35rem 0",
-                          padding: "0.4rem 0.55rem",
-                          borderRadius: "0.55rem",
-                          background: "rgba(6, 10, 18, 0.78)",
-                          border: "1px solid var(--border-subtle)",
-                          fontSize: "0.73rem",
+                          padding: "0.42rem 0.6rem",
+                          fontSize: "0.74rem",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
@@ -249,7 +248,7 @@ export function AiCopilotDock({
                         }}
                       >
                         <span className="font-mono" style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                          <Wrench size={12} color="#22d3ee" />
+                          <Wrench size={12} color="var(--brand-primary)" />
                           {part.label || part.name}
                         </span>
                         <span
@@ -314,7 +313,7 @@ export function AiCopilotDock({
             style={{
               padding: "0.75rem",
               borderTop: "1px solid var(--border-subtle)",
-              background: "rgba(8, 12, 21, 0.9)",
+              background: "var(--bg-subtle)",
               display: "flex",
               gap: "0.5rem",
             }}

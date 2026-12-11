@@ -16,9 +16,11 @@ import type { Approval, Candidate, Interview, Person, Role } from "../types";
 import {
   ACTION_META,
   APPROVAL_STATUS_META,
+  avatarGradient,
   describeInterview,
   extractApprovalDiffItems,
   formatShortDateTime,
+  humanizeIdsInText,
   personInitials,
   personName,
 } from "../utils/humanize";
@@ -220,16 +222,16 @@ export function ApprovalsQueue({
 
                   {/* Reason */}
                   <div
-                    className="glass-card"
+                    className="sub-card"
                     style={{
-                      borderRadius: "0.75rem",
-                      padding: "0.7rem 0.85rem",
+                      padding: "0.75rem 0.9rem",
                       marginTop: "0.75rem",
-                      fontSize: "0.84rem",
-                      lineHeight: 1.48,
+                      fontSize: "0.86rem",
+                      lineHeight: 1.5,
                     }}
                   >
-                    <strong style={{ color: "#fcd34d" }}>Why this change was proposed:</strong> {app.reason}
+                    <strong style={{ color: "var(--tone-amber-text)" }}>Why proposed:</strong>{" "}
+                    {humanizeIdsInText(app.reason, peopleMap, interviewsMap, candidatesMap)}
                   </div>
 
                   {/* Visual Side-by-Side Before -> After Diff */}
@@ -237,23 +239,23 @@ export function ApprovalsQueue({
                     {diffItems.map((diff, i) => (
                       <div key={i} className="diff-box">
                         <div className="diff-side diff-side-before">
-                          <div style={{ fontSize: "0.68rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#fda4af", fontWeight: 700 }}>
+                          <div style={{ fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--tone-rose-text)", fontWeight: 700 }}>
                             Before · {diff.label}
                           </div>
-                          <div style={{ fontSize: "0.86rem", fontWeight: 600, marginTop: "0.2rem" }}>
+                          <div style={{ fontSize: "0.9rem", fontWeight: 600, marginTop: "0.22rem", color: "var(--text-primary)" }}>
                             {diff.beforeValue}
                           </div>
                         </div>
 
-                        <div style={{ display: "grid", placeItems: "center", color: "var(--text-muted)" }}>
-                          <ArrowRight size={18} color="#22d3ee" />
+                        <div style={{ display: "grid", placeItems: "center", color: "var(--brand-primary)" }}>
+                          <ArrowRight size={19} />
                         </div>
 
                         <div className="diff-side diff-side-after">
-                          <div style={{ fontSize: "0.68rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "#6ee7b7", fontWeight: 700 }}>
+                          <div style={{ fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--tone-emerald-text)", fontWeight: 700 }}>
                             After Approval · {diff.label}
                           </div>
-                          <div style={{ fontSize: "0.86rem", fontWeight: 600, marginTop: "0.2rem" }}>
+                          <div style={{ fontSize: "0.9rem", fontWeight: 600, marginTop: "0.22rem", color: "var(--text-primary)" }}>
                             {diff.afterValue}
                           </div>
                         </div>
@@ -263,27 +265,26 @@ export function ApprovalsQueue({
 
                   {/* Plain-English Status Explanation */}
                   <div
+                    className="sub-card"
                     style={{
                       display: "flex",
                       alignItems: "flex-start",
-                      gap: "0.5rem",
+                      gap: "0.55rem",
                       marginTop: "0.75rem",
-                      padding: "0.58rem 0.75rem",
-                      borderRadius: "0.65rem",
-                      background: "rgba(15, 23, 42, 0.52)",
-                      fontSize: "0.78rem",
+                      padding: "0.65rem 0.8rem",
+                      fontSize: "0.81rem",
                       color: "var(--text-secondary)",
                     }}
                   >
                     {app.status === "stale" || app.status === "expired" ? (
-                      <ShieldAlert size={15} color="#fda4af" style={{ flexShrink: 0, marginTop: "1px" }} />
+                      <ShieldAlert size={16} color="#e11d48" style={{ flexShrink: 0, marginTop: "2px" }} />
                     ) : (
-                      <Info size={15} color="#22d3ee" style={{ flexShrink: 0, marginTop: "1px" }} />
+                      <Info size={16} color="#0d9488" style={{ flexShrink: 0, marginTop: "2px" }} />
                     )}
                     <div>
                       <span>{statusMeta.explanation}</span>
                       {app.executionError && (
-                        <div style={{ color: "#fda4af", marginTop: "0.2rem" }}>
+                        <div style={{ color: "var(--tone-rose-text)", marginTop: "0.2rem", fontWeight: 600 }}>
                           Error detail: {app.executionError}
                         </div>
                       )}
@@ -317,7 +318,7 @@ export function ApprovalsQueue({
                               className="badge badge-muted"
                               style={{ paddingLeft: "0.25rem", gap: "0.38rem" }}
                             >
-                              <span className="avatar-chip" style={{ width: 18, height: 18, fontSize: "0.58rem" }}>
+                              <span className="avatar-chip" style={{ width: 20, height: 20, fontSize: "0.58rem", background: avatarGradient(name) }}>
                                 {personInitials(name)}
                               </span>
                               {name}
@@ -385,19 +386,7 @@ export function ApprovalsQueue({
                         exit={{ opacity: 0, height: 0 }}
                         style={{ overflow: "hidden", marginTop: "0.65rem" }}
                       >
-                        <pre
-                          className="font-mono"
-                          style={{
-                            margin: 0,
-                            padding: "0.7rem",
-                            borderRadius: "0.65rem",
-                            background: "rgba(5, 8, 15, 0.85)",
-                            border: "1px solid var(--border-subtle)",
-                            fontSize: "0.72rem",
-                            color: "#94a3b8",
-                            overflowX: "auto",
-                          }}
-                        >
+                        <pre className="code-block">
                           {JSON.stringify(app.proposedChanges, null, 2)}
                         </pre>
                       </motion.div>

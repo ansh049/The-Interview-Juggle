@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Candidate, Interview, Person, RiskItem, Role } from "../types";
-import { describeInterview, personName } from "../utils/humanize";
+import { describeInterview, humanizeIdsInText, personName } from "../utils/humanize";
 
 interface RiskRadarProps {
   risks: RiskItem[];
@@ -108,21 +108,21 @@ export function RiskRadar({
           alignItems: "center",
           justifyContent: "space-between",
           gap: "0.75rem",
-          marginBottom: "0.85rem",
+          marginBottom: "0.9rem",
           flexWrap: "wrap",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.65rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.7rem" }}>
           <span
             className="pulse-dot"
-            style={{ background: risks.length > 0 ? "#f43f5e" : "#10b981" }}
+            style={{ background: risks.length > 0 ? "#e11d48" : "#059669" }}
           />
           <div>
-            <h2 className="font-display" style={{ margin: 0, fontSize: "1.06rem", fontWeight: 700 }}>
+            <h2 className="font-display" style={{ margin: 0, fontSize: "1.12rem", fontWeight: 700 }}>
               Live Conflict & Risk Radar
             </h2>
-            <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Automatically spots scheduling breaks so you can review & approve fixes in 1 click
+            <p style={{ margin: "0.14rem 0 0", fontSize: "0.81rem", color: "var(--text-secondary)" }}>
+              Automatically flags problems before interviews fail so you can fix them in 1 click
             </p>
           </div>
         </div>
@@ -222,9 +222,9 @@ export function RiskRadar({
                   transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.25) }}
                   className="glass-card"
                   style={{
-                    borderRadius: "0.9rem",
-                    padding: "0.95rem 1.05rem",
-                    borderLeft: `4px solid ${risk.severity === "high" ? "#f43f5e" : "#f59e0b"}`,
+                    borderRadius: "0.95rem",
+                    padding: "1rem 1.1rem",
+                    borderLeft: `4px solid ${risk.severity === "high" ? "#e11d48" : "#d97706"}`,
                   }}
                 >
                   <div
@@ -258,20 +258,20 @@ export function RiskRadar({
                     )}
                   </div>
 
-                  <div style={{ fontWeight: 700, fontSize: "0.9rem", marginTop: "0.52rem" }}>
+                  <div className="font-display" style={{ fontWeight: 700, fontSize: "0.98rem", marginTop: "0.55rem" }}>
                     {primaryDesc.headline}
                   </div>
                   {primaryDesc.subline && (
-                    <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.12rem" }}>
+                    <div style={{ fontSize: "0.79rem", color: "var(--text-muted)", marginTop: "0.12rem" }}>
                       {primaryDesc.subline}
                     </div>
                   )}
 
-                  <p style={{ margin: "0.48rem 0 0.32rem", fontSize: "0.83rem", lineHeight: 1.46, color: "var(--text-primary)" }}>
-                    {risk.summary}
+                  <p style={{ margin: "0.5rem 0 0.35rem", fontSize: "0.86rem", lineHeight: 1.5, color: "var(--text-primary)" }}>
+                    {humanizeIdsInText(risk.summary, peopleMap, interviewsMap, candidatesMap)}
                   </p>
-                  <p style={{ margin: 0, fontSize: "0.77rem", color: "#67e8f9" }}>
-                    <strong>Recommended fix:</strong> {risk.nextAction}
+                  <p style={{ margin: 0, fontSize: "0.81rem", color: "var(--tone-cyan-text)", fontWeight: 600 }}>
+                    Next step: {humanizeIdsInText(risk.nextAction, peopleMap, interviewsMap, candidatesMap)}
                   </p>
 
                   <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.78rem", flexWrap: "wrap" }}>
