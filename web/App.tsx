@@ -81,7 +81,7 @@ export function App() {
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [queuedPrompt, setQueuedPrompt] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [showGuide, setShowGuide] = useState(true);
+  const [showGuide, setShowGuide] = useState(false);
   const [interviewQuery, setInterviewQuery] = useState("");
   const [demoStep, setDemoStep] = useState<number | null>(null);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
@@ -348,22 +348,22 @@ export function App() {
           className="glass-panel"
           style={{
             borderRadius: "1.1rem",
-            padding: "0.95rem 1.2rem",
+            padding: "0.7rem 0.9rem",
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
             gap: "1rem",
             flexWrap: "wrap",
-            marginBottom: "1.05rem",
+            marginBottom: "0.8rem",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
             <motion.div
               whileHover={{ rotate: 8, scale: 1.05 }}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: "0.95rem",
+                width: 38,
+                height: 38,
+                borderRadius: "0.8rem",
                 background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #0d9488 100%)",
                 display: "grid",
                 placeItems: "center",
@@ -372,11 +372,11 @@ export function App() {
                 fontWeight: 800,
               }}
             >
-              <Sparkles size={21} />
+              <Sparkles size={19} />
             </motion.div>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "wrap" }}>
-                <h1 className="font-display" style={{ margin: 0, fontSize: "1.32rem", fontWeight: 800, letterSpacing: "-0.02em" }}>
+                <h1 className="font-display" style={{ margin: 0, fontSize: "1.18rem", fontWeight: 800, letterSpacing: "-0.02em" }}>
                   The Interview Juggle
                 </h1>
                 <span className="badge badge-indigo font-mono" style={{ fontSize: "0.69rem" }}>
@@ -400,7 +400,7 @@ export function App() {
                 <Users size={14} color="#94a3b8" />
                 <select
                   className="select"
-                  style={{ width: "auto", minWidth: "215px", padding: "0.45rem 0.7rem" }}
+                  style={{ width: "auto", minWidth: "190px", padding: "0.38rem 0.65rem" }}
                   value={callerId}
                   onChange={(e) => setCallerId(e.target.value)}
                   aria-label="Active Persona"
@@ -743,23 +743,23 @@ export function App() {
         )}
 
         {/* KPI Strip */}
-        <section className="kpi-grid" style={{ marginBottom: "1.1rem" }}>
+        <section className="kpi-grid" style={{ marginBottom: "0.75rem" }}>
           <motion.button
             type="button"
             whileHover={{ y: -2 }}
             onClick={() => setActiveTab("timeline")}
             className="glass-card"
-            style={{ borderRadius: "1rem", padding: "1.05rem 1.15rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
+            style={{ borderRadius: "0.85rem", padding: "0.72rem 0.85rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "0.81rem", color: "var(--text-secondary)", fontWeight: 600 }}>
                 Interviews This Week
               </span>
-              <span style={{ width: 32, height: 32, borderRadius: "0.65rem", background: "var(--tone-cyan-bg)", color: "var(--tone-cyan-text)", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 27, height: 27, borderRadius: "0.55rem", background: "var(--tone-cyan-bg)", color: "var(--tone-cyan-text)", display: "grid", placeItems: "center" }}>
                 <CalendarDays size={16} />
               </span>
             </div>
-            <div style={{ fontSize: "2.05rem", fontWeight: 800, marginTop: "0.35rem" }}>
+            <div style={{ fontSize: "1.65rem", fontWeight: 800, marginTop: "0.2rem", lineHeight: 1.1 }}>
               <AnimatedNumber value={state?.interviews.length ?? 0} />
             </div>
             <div style={{ fontSize: "0.77rem", color: "var(--text-muted)", marginTop: "0.18rem" }}>
@@ -772,17 +772,17 @@ export function App() {
             whileHover={{ y: -2 }}
             onClick={() => setActiveTab("command")}
             className="glass-card"
-            style={{ borderRadius: "1rem", padding: "1.05rem 1.15rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
+            style={{ borderRadius: "0.85rem", padding: "0.72rem 0.85rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "0.81rem", color: "var(--text-secondary)", fontWeight: 600 }}>
                 Conflicts & Risks
               </span>
-              <span style={{ width: 32, height: 32, borderRadius: "0.65rem", background: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-bg)" : "var(--tone-emerald-bg)", color: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-text)" : "var(--tone-emerald-text)", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 27, height: 27, borderRadius: "0.55rem", background: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-bg)" : "var(--tone-emerald-bg)", color: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-text)" : "var(--tone-emerald-text)", display: "grid", placeItems: "center" }}>
                 <AlertTriangle size={16} />
               </span>
             </div>
-            <div style={{ fontSize: "2.05rem", fontWeight: 800, marginTop: "0.35rem", color: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-text)" : "var(--tone-emerald-text)" }}>
+            <div style={{ fontSize: "1.65rem", fontWeight: 800, marginTop: "0.2rem", lineHeight: 1.1, color: (state?.risks.length ?? 0) > 0 ? "var(--tone-rose-text)" : "var(--tone-emerald-text)" }}>
               <AnimatedNumber value={state?.risks.length ?? 0} />
             </div>
             <div style={{ fontSize: "0.77rem", color: "var(--text-muted)", marginTop: "0.18rem" }}>
@@ -795,17 +795,17 @@ export function App() {
             whileHover={{ y: -2 }}
             onClick={() => setActiveTab("approvals")}
             className="glass-card"
-            style={{ borderRadius: "1rem", padding: "1.05rem 1.15rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
+            style={{ borderRadius: "0.85rem", padding: "0.72rem 0.85rem", textAlign: "left", cursor: "pointer", color: "var(--text-primary)" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: "0.81rem", color: "var(--text-secondary)", fontWeight: 600 }}>
                 Awaiting Approval
               </span>
-              <span style={{ width: 32, height: 32, borderRadius: "0.65rem", background: "var(--tone-amber-bg)", color: "var(--tone-amber-text)", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 27, height: 27, borderRadius: "0.55rem", background: "var(--tone-amber-bg)", color: "var(--tone-amber-text)", display: "grid", placeItems: "center" }}>
                 <ShieldCheck size={16} />
               </span>
             </div>
-            <div style={{ fontSize: "2.05rem", fontWeight: 800, marginTop: "0.35rem", color: pendingApprovals > 0 ? "var(--tone-amber-text)" : "var(--text-primary)" }}>
+            <div style={{ fontSize: "1.65rem", fontWeight: 800, marginTop: "0.2rem", lineHeight: 1.1, color: pendingApprovals > 0 ? "var(--tone-amber-text)" : "var(--text-primary)" }}>
               <AnimatedNumber value={pendingApprovals} />
             </div>
             <div style={{ fontSize: "0.77rem", color: "var(--text-muted)", marginTop: "0.18rem" }}>
@@ -819,8 +819,8 @@ export function App() {
             onClick={() => setActiveTab("feedback")}
             className="glass-card"
             style={{
-              borderRadius: "1rem",
-              padding: "1.05rem 1.15rem",
+              borderRadius: "0.85rem",
+              padding: "0.72rem 0.85rem",
               textAlign: "left",
               cursor: "pointer",
               color: "var(--text-primary)",
@@ -834,7 +834,7 @@ export function App() {
               <div style={{ fontSize: "0.81rem", color: "var(--text-secondary)", fontWeight: 600 }}>
                 Feedback &lt;24h SLA
               </div>
-              <div style={{ fontSize: "2.05rem", fontWeight: 800, marginTop: "0.35rem", color: "var(--tone-emerald-text)" }}>
+              <div style={{ fontSize: "1.65rem", fontWeight: 800, marginTop: "0.2rem", lineHeight: 1.1, color: "var(--tone-emerald-text)" }}>
                 <AnimatedNumber value={feedbackSlaPercent} suffix="%" />
               </div>
               <div style={{ fontSize: "0.77rem", color: "var(--text-muted)", marginTop: "0.18rem" }}>
@@ -847,14 +847,14 @@ export function App() {
 
         {/* Animated Shared-Element Navigation Tabs */}
         <nav
-          className="glass-panel"
+          className="glass-panel dashboard-nav"
           style={{
-            borderRadius: "1rem",
-            padding: "0.42rem",
+            borderRadius: "0.82rem",
+            padding: "0.28rem",
             display: "inline-flex",
-            gap: "0.3rem",
+            gap: "0.14rem",
             flexWrap: "wrap",
-            marginBottom: "1.1rem",
+            marginBottom: "0.75rem",
           }}
         >
           {TABS.map((tab) => {
@@ -872,9 +872,9 @@ export function App() {
                   color: active ? "#ffffff" : "var(--text-secondary)",
                   fontFamily: "var(--font-sans)",
                   fontWeight: 600,
-                  fontSize: "0.85rem",
-                  padding: "0.56rem 1rem",
-                  borderRadius: "0.72rem",
+                  fontSize: "0.8rem",
+                  padding: "0.44rem 0.78rem",
+                  borderRadius: "0.62rem",
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
@@ -889,7 +889,7 @@ export function App() {
                     style={{
                       position: "absolute",
                       inset: 0,
-                      borderRadius: "0.72rem",
+                    borderRadius: "0.62rem",
                       background: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)",
                       boxShadow: "0 6px 16px -3px rgba(79, 70, 229, 0.4)",
                       zIndex: 0,
@@ -960,22 +960,22 @@ export function App() {
                     onAskEve={openCopilotWithPrompt}
                   />
 
-                  <div className="glass-panel" style={{ borderRadius: "1rem", padding: "1.15rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <div className="glass-panel dashboard-panel interview-panel">
+                    <div className="dashboard-panel-header">
                       <div>
-                        <h2 className="font-display" style={{ margin: 0, fontSize: "1.06rem", fontWeight: 700 }}>
+                        <h2 className="font-display" style={{ margin: 0, fontSize: "1rem", fontWeight: 700 }}>
                           Upcoming & Active Interviews
                         </h2>
                         <p style={{ margin: "0.14rem 0 0", fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                          Scoped to <strong>{state.caller.name}</strong> · Click any interview to manage RSVPs, backups & slots
+                          For <strong>{state.caller.name}</strong> · Select an interview to manage it
                         </p>
                       </div>
-                      <button type="button" className="btn btn-cyan" onClick={() => setActiveTab("timeline")}>
+                      <button type="button" className="btn btn-cyan compact-button" onClick={() => setActiveTab("timeline")}>
                         Weekly Grid
                       </button>
                     </div>
 
-                    <div style={{ position: "relative", marginBottom: "0.75rem" }}>
+                    <div className="interview-search">
                       <Search
                         size={14}
                         color="#64748b"
@@ -983,14 +983,14 @@ export function App() {
                       />
                       <input
                         className="input"
-                        style={{ paddingLeft: "2.1rem", paddingTop: "0.42rem", paddingBottom: "0.42rem" }}
+                        style={{ paddingLeft: "2.1rem", paddingTop: "0.38rem", paddingBottom: "0.38rem" }}
                         placeholder="Search candidate, role, round, or ID..."
                         value={interviewQuery}
                         onChange={(e) => setInterviewQuery(e.target.value)}
                       />
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem", maxHeight: "560px", overflowY: "auto" }}>
+                    <div className="interview-list">
                       {state.interviews
                         .filter((iv) => {
                           const q = interviewQuery.trim().toLowerCase();
@@ -1017,8 +1017,8 @@ export function App() {
                             style={{
                               textAlign: "left",
                               width: "100%",
-                              borderRadius: "0.85rem",
-                              padding: "0.85rem",
+                              borderRadius: "0.72rem",
+                              padding: "0.6rem 0.7rem",
                               cursor: "pointer",
                               color: "var(--text-primary)",
                             }}
@@ -1026,7 +1026,7 @@ export function App() {
                             <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem", alignItems: "center" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: "0.55rem" }}>
                                 <span
-                                  className="avatar-chip"
+                                  className="avatar-chip interview-avatar"
                                   style={{ background: avatarGradient(cand?.name ?? iv.candidateId) }}
                                 >
                                   {personInitials(cand?.name ?? iv.candidateId)}
@@ -1035,7 +1035,7 @@ export function App() {
                                   <span style={{ fontWeight: 700, fontSize: "0.94rem" }}>
                                     {cand?.name ?? iv.candidateId}
                                   </span>
-                                  <span className="badge badge-info font-mono" style={{ marginLeft: "0.45rem", fontSize: "0.69rem", padding: "0.14rem 0.46rem" }}>
+                                  <span className="badge badge-info font-mono" style={{ marginLeft: "0.38rem", fontSize: "0.67rem", padding: "0.12rem 0.4rem" }}>
                                     {iv.id}
                                   </span>
                                 </div>
@@ -1050,11 +1050,11 @@ export function App() {
                               </div>
                             </div>
 
-                            <div style={{ fontSize: "0.77rem", color: "var(--text-secondary)", marginTop: "0.3rem" }}>
+                            <div style={{ fontSize: "0.73rem", color: "var(--text-secondary)", marginTop: "0.18rem", lineHeight: 1.35 }}>
                               {role?.title ?? iv.roleId} · {iv.round} · <span className="font-mono">{iv.startIst}</span>
                             </div>
 
-                            <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginTop: "0.45rem" }}>
+                            <div style={{ display: "flex", gap: "0.28rem", flexWrap: "wrap", marginTop: "0.3rem" }}>
                               {ivAsgs.map((a) => (
                                 <span
                                   key={a.id}

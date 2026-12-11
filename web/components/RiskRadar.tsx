@@ -100,15 +100,53 @@ export function RiskRadar({
     });
   }, [risks, severityFilter, query, interviewsMap, candidatesMap, rolesMap, peopleMap]);
 
+  function problemSummary(risk: RiskItem, panelist: string, backup?: string | null): string {
+    switch (risk.category) {
+      case "declined_with_backup":
+        return `${panelist} declined; ${backup ?? "a qualified backup"} is available.`;
+      case "declined_no_backup":
+        return `${panelist} declined; no qualified backup is available.`;
+      case "panelist_overlap":
+        return `${panelist} is double-booked across ${risk.interviewIds.join(" and ")}.`;
+      case "missing_meeting_link":
+        return "No meeting link is attached to this interview.";
+      case "pending_rsvp_24h":
+        return `RSVP is still pending from ${panelist}.`;
+      case "feedback_missing_overdue":
+        return `Feedback from ${panelist} is overdue.`;
+      case "feedback_needs_detail":
+        return `Feedback from ${panelist} needs more detail.`;
+    }
+  }
+
+  function actionSummary(risk: RiskItem, backup?: string | null): string {
+    switch (risk.category) {
+      case "declined_with_backup":
+        return `Request approval to swap in ${backup ?? "the available backup"}.`;
+      case "declined_no_backup":
+        return "Propose a new time or escalate to the coordinator.";
+      case "panelist_overlap":
+        return "Reassign the panelist or reschedule one interview.";
+      case "missing_meeting_link":
+        return "Add a meeting link and request calendar approval.";
+      case "pending_rsvp_24h":
+        return "Ask the panelist to accept or decline.";
+      case "feedback_missing_overdue":
+        return "Send a reminder or escalate to the coordinator.";
+      case "feedback_needs_detail":
+        return "Ask Eve to coach the panelist's feedback.";
+    }
+  }
+
   return (
-    <div className="glass-panel" style={{ borderRadius: "1rem", padding: "1.15rem" }}>
+    <div className="glass-panel dashboard-panel risk-radar-panel">
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: "0.75rem",
-          marginBottom: "0.9rem",
+          marginBottom: "0.7rem",
           flexWrap: "wrap",
         }}
       >
@@ -121,8 +159,8 @@ export function RiskRadar({
             <h2 className="font-display" style={{ margin: 0, fontSize: "1.12rem", fontWeight: 700 }}>
               Live Conflict & Risk Radar
             </h2>
-            <p style={{ margin: "0.14rem 0 0", fontSize: "0.81rem", color: "var(--text-secondary)" }}>
-              Automatically flags problems before interviews fail so you can fix them in 1 click
+            <p style={{ margin: "0.12rem 0 0", fontSize: "0.76rem", color: "var(--text-secondary)" }}>
+              Prioritized issues across this week's interviews
             </p>
           </div>
         </div>
@@ -132,7 +170,7 @@ export function RiskRadar({
       </div>
 
       {isCoordinator && risks.length > 0 && (
-        <div style={{ display: "flex", gap: "0.5rem", marginBottom: "0.85rem", flexWrap: "wrap", alignItems: "center" }}>
+        <div className="risk-filter-row">
           <div style={{ position: "relative", flex: 1, minWidth: "180px" }}>
             <Search
               size={14}
@@ -141,7 +179,7 @@ export function RiskRadar({
             />
             <input
               className="input"
-              style={{ paddingLeft: "2.1rem", paddingTop: "0.42rem", paddingBottom: "0.42rem" }}
+              style={{ paddingLeft: "2.1rem", paddingTop: "0.38rem", paddingBottom: "0.38rem" }}
               placeholder="Filter by candidate, panelist, or ID..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -151,8 +189,7 @@ export function RiskRadar({
             <button
               key={lvl}
               type="button"
-              className={`btn ${severityFilter === lvl ? "btn-primary" : ""}`}
-              style={{ padding: "0.4rem 0.7rem", fontSize: "0.75rem", textTransform: "capitalize" }}
+              className={`btn risk-filter-button ${severityFilter === lvl ? "btn-primary" : ""}`}
               onClick={() => setSeverityFilter(lvl)}
             >
               {lvl}
@@ -196,7 +233,7 @@ export function RiskRadar({
           </div>
         </motion.div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+        <div className="risk-list">
           <AnimatePresence mode="popLayout">
             {filtered.map((risk, index) => {
               const meta = CATEGORY_META[risk.category];
@@ -220,12 +257,7 @@ export function RiskRadar({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, x: 24, scale: 0.95 }}
                   transition={{ duration: 0.25, delay: Math.min(index * 0.04, 0.25) }}
-                  className="glass-card"
-                  style={{
-                    borderRadius: "0.95rem",
-                    padding: "1rem 1.1rem",
-                    borderLeft: `4px solid ${risk.severity === "high" ? "#e11d48" : "#d97706"}`,
-                  }}
+                  className={`glass-card risk-card ${risk.severity === "high" ? "risk-card-high" : "risk-card-medium"}`}
                 >
                   <div
                     style={{
@@ -236,9 +268,9 @@ export function RiskRadar({
                       flexWrap: "wrap",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
-                      <span className={`badge ${meta.tone}`}>
-                        <Icon size={13} />
+                    <div className="risk-card-identifiers">
+                      <span className={`badge risk-category-badge ${meta.tone}`}>
+                        <Icon size={12} />
                         {meta.label}
                       </span>
                       {risk.interviewIds.map((id) => (
@@ -254,27 +286,32 @@ export function RiskRadar({
                       ))}
                     </div>
                     {involvedName && (
-                      <span className="badge badge-muted">Affected: {involvedName}</span>
+                      <span className="badge badge-muted risk-person-badge" title="Affected panelist">
+                        {involvedName}
+                      </span>
                     )}
                   </div>
 
-                  <div className="font-display" style={{ fontWeight: 700, fontSize: "0.98rem", marginTop: "0.55rem" }}>
+                  <div className="font-display risk-card-headline">
                     {primaryDesc.headline}
                   </div>
                   {primaryDesc.subline && (
-                    <div style={{ fontSize: "0.79rem", color: "var(--text-muted)", marginTop: "0.12rem" }}>
+                    <div className="risk-card-meta">
                       {primaryDesc.subline}
                     </div>
                   )}
 
-                  <p style={{ margin: "0.5rem 0 0.35rem", fontSize: "0.86rem", lineHeight: 1.5, color: "var(--text-primary)" }}>
-                    {humanizeIdsInText(risk.summary, peopleMap, interviewsMap, candidatesMap)}
+                  <p
+                    className="risk-card-problem"
+                    title={humanizeIdsInText(risk.summary, peopleMap, interviewsMap, candidatesMap)}
+                  >
+                    {problemSummary(risk, involvedName ?? "The assigned panelist", backupName)}
                   </p>
-                  <p style={{ margin: 0, fontSize: "0.81rem", color: "var(--tone-cyan-text)", fontWeight: 600 }}>
-                    Next step: {humanizeIdsInText(risk.nextAction, peopleMap, interviewsMap, candidatesMap)}
+                  <p className="risk-card-next" title={humanizeIdsInText(risk.nextAction, peopleMap, interviewsMap, candidatesMap)}>
+                    <span>Next</span> {actionSummary(risk, backupName)}
                   </p>
 
-                  <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.78rem", flexWrap: "wrap" }}>
+                  <div className="risk-card-actions">
                     <button
                       type="button"
                       className="btn"
@@ -287,13 +324,14 @@ export function RiskRadar({
                       <button
                         type="button"
                         className="btn btn-primary"
+                      title={`Create approval card to swap with ${backupName ?? "the available backup"}`}
                         disabled={isSwapping}
                         onClick={() => onProposeSwap(risk)}
                       >
                         <ArrowRightLeft size={14} />
                         {isSwapping
-                          ? "Creating Approval..."
-                          : `Create Approval Card: Swap → ${backupName}`}
+                          ? "Creating..."
+                          : `Approve swap: ${backupName}`}
                       </button>
                     )}
 
