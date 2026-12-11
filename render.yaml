@@ -4,8 +4,8 @@ services:
     runtime: node
     plan: free
     healthCheckPath: /eve/v1/health
-    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm run build
-    startCommand: pnpm run start
+    buildCommand: mkdir -p "$HOME/.local/bin" && corepack enable --install-directory "$HOME/.local/bin" && PATH="$HOME/.local/bin:$PATH" pnpm install --frozen-lockfile && PATH="$HOME/.local/bin:$PATH" pnpm run build
+    startCommand: ./node_modules/.bin/eve start --host 0.0.0.0
     envVars:
       - key: NODE_VERSION
         value: "24.24.0"
