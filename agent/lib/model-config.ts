@@ -11,6 +11,8 @@ interface RateLimitState {
   resetAtMs: number;
 }
 
+class GroqPromptBudgetError extends Error {}
+
 const groqRateState: RateLimitState = {
   remainingTokens: null,
   resetAtMs: 0,
@@ -137,6 +139,49 @@ function updateRateLimitFromHeaders(headers: Headers): void {
   }
 }
 
+function resolveMaxPromptTokens(): number {
+  const raw = Number(process.env.GROQ_MAX_PROMPT_TOKENS ?? "5000");
+  return Number.isFinite(raw) ? Math.max(1000, Math.min(7000, Math.floor(raw))) : 5000;
+}
+
+function estimateRequestTokens(body: Record<string, unknown>): number {
+  return Math.ceil(JSON.stringify(body).length / 4);
+}
+
+function trimOldConversationTurns(body: Record<string, unknown>): number {
+  const messages = body.messages;
+  if (!Array.isArray(messages)) return 0;
+
+  const maxPromptTokens = resolveMaxPromptTokens();
+  let estimatedTokens = estimateRequestTokens(body);
+  while (estimatedTokens > maxPromptTokens) {
+    const userIndexes = messages.flatMap((message, index) => {
+      if (!message || typeof message !== "object") return [];
+      return (message as { role?: unknown }).role === "user" ? [index] : [];
+    });
+    if (userIndexes.length < 2) break;
+
+    const firstUser = userIndexes[0]!;
+    const nextUser = userIndexes[1]!;
+    const keptMessages = messages.filter((message, index) => {
+      if (index < firstUser || index >= nextUser) return true;
+      if (!message || typeof message !== "object") return false;
+      const role = (message as { role?: unknown }).role;
+      return role === "system" || role === "developer";
+    });
+    if (keptMessages.length === messages.length) break;
+    body.messages = keptMessages;
+    estimatedTokens = estimateRequestTokens(body);
+  }
+
+  if (estimatedTokens > maxPromptTokens) {
+    throw new GroqPromptBudgetError(
+      `Groq request still needs about ${estimatedTokens.toLocaleString()} prompt tokens after trimming older chat turns; the configured GROQ_MAX_PROMPT_TOKENS limit is ${maxPromptTokens.toLocaleString()}. Shorten the current request or reduce the tools/context sent to the model.`,
+    );
+  }
+  return estimatedTokens;
+}
+
 function resolveGroqKey(): string {
   const groqKey = process.env.GROQ_API_KEY?.trim();
   if (groqKey) return groqKey;
@@ -209,9 +254,10 @@ export function resolveAgentModel(roleLabel: string): AgentStaticModelDefinition
               }
             }
           }
+          estimatedPromptTokens = trimOldConversationTurns(parsed);
           body = JSON.stringify(parsed);
-          estimatedPromptTokens = Math.ceil(body.length / 4);
-        } catch {
+        } catch (error) {
+          if (error instanceof GroqPromptBudgetError) throw error;
           // leave non-JSON body unchanged
         }
       }
