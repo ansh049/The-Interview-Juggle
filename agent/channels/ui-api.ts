@@ -16,13 +16,11 @@ import { resolveGroqModelId } from "../lib/model-config.js";
 import { getCoordinatorService } from "../lib/runtime.js";
 
 function isStrictUiAuthEnabled(): boolean {
-  return process.env.NODE_ENV === "production" || process.env.UI_STRICT_AUTH === "1";
+  return process.env.UI_STRICT_AUTH === "1";
 }
 
 function isPersonaSwitchAllowed(): boolean {
-  if (process.env.UI_ALLOW_PERSONA_SWITCH === "0") return false;
-  if (!isStrictUiAuthEnabled()) return true;
-  return process.env.UI_ALLOW_PERSONA_SWITCH === "1";
+  return process.env.UI_ALLOW_PERSONA_SWITCH !== "0";
 }
 
 function getUiIntegrationSummary() {

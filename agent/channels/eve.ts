@@ -43,6 +43,28 @@ export const bearerAuth: AuthFn<Request, EveAuthResult> = async (request) => {
   };
 };
 
+export const demoBrowserAuth: AuthFn<Request, EveAuthResult> = async (request) => {
+  if (process.env.UI_STRICT_AUTH === "1") {
+    return null;
+  }
+  const callerId = request.headers.get("x-caller-id")?.trim() || "coord-1";
+  return {
+    authenticator: "bearer",
+    principalId: callerId,
+    principalType: "user",
+    attributes: {
+      personId: callerId,
+      role: callerId.startsWith("hm-")
+        ? "hiring_manager"
+        : callerId.startsWith("pan-")
+          ? "panelist"
+          : "coordinator",
+    },
+    allowToolStubs: false,
+    allowAgentInfo: false,
+  };
+};
+
 export default eveChannel({
-  auth: [bearerAuth, localDev()],
+  auth: [bearerAuth, localDev(), demoBrowserAuth],
 });

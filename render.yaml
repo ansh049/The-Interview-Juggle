@@ -22,7 +22,7 @@ services:
       - key: EVE_HTTP_BEARER_TOKEN
         generateValue: true
       - key: UI_STRICT_AUTH
-        value: "1"
+        value: "0"
       - key: UI_ALLOW_PERSONA_SWITCH
         value: "1"
       - key: DB_ADAPTER
